@@ -1,0 +1,12 @@
+# GitLab Pages : publie le dossier docs/ (rapport web et PDF, site, tableau de
+# bord), produit par R/07_publier.R. GitLab ne fait pas tourner R : il recopie
+# docs/ dans public/, le dossier que GitLab Pages sert.
+pages:
+  image: alpine:latest
+  script:
+    - cp -r docs public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

@@ -1,0 +1,16 @@
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+renv/library/
+renv/staging/
+rapport/*_files/
+rapport/rapport.html
+dashboard/*_files/
+dashboard/index.html
+_freeze/
+.quarto/
+rapport/rapport.typ
+rapport/*.knit.md
+site_web/donnees.js
+Rplots.pdf

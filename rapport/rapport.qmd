@@ -63,9 +63,9 @@ source("R/script_rapport.R", encoding = "UTF-8")
 # --- Liens vers les autres supports (dépôt, version web, site, tableau de bord) ---
 # Dépôts : tant qu'un lien vaut NA, la phrase qui le cite n'apparaît pas
 # (partie 3, annexe A7 et références) ; dès qu'il est rempli, elle apparaît.
-LIEN_DEPOT  <- NA  # dépôt GitHub, ex. "https://github.com/compte/clean-energy-ardl"
-LIEN_GITLAB <- NA  # dépôt GitLab, ex. "https://gitlab.com/compte/clean-energy-ardl"
-LIEN_WEB    <- NA  # version web du rapport, ex. "https://compte.github.io/clean-energy-ardl/"
+LIEN_DEPOT  <- "https://github.com/JulesR-source/clean-energy-ardl"  # dépôt GitHub, ex. "https://github.com/compte/clean-energy-ardl"
+LIEN_GITLAB <- "https://gitlab.com/JulesR-source/clean-energy-ardl"  # dépôt GitLab, ex. "https://gitlab.com/compte/clean-energy-ardl"
+LIEN_WEB    <- "https://julesr-source.github.io/clean-energy-ardl/"  # version web du rapport, ex. "https://compte.github.io/clean-energy-ardl/"
 # depots_() : « sur GitHub (lien) et sur GitLab (lien) », selon les liens remplis
 depots_ <- function() {
   d <- c(if (!is.na(LIEN_DEPOT)) paste0("sur GitHub (<", LIEN_DEPOT, ">)"),
@@ -76,10 +76,10 @@ depots_ <- function() {
 # R/07_publier.R), par ex. "https://compte.github.io/clean-energy-ardl/site/".
 # Tant qu'un lien vaut NA, le texte reste sans lien ; le QR code de
 # l'annexe A11 apparaît dès que LIEN_SITE est rempli.
-LIEN_SITE  <- NA  # site et simulateur de chocs (annexe A11)
-LIEN_TDB   <- NA  # tableau de bord mensuel (annexe A6)
-DATE_EN_LIGNE <- "2026-11-23"   # mise en ligne du tableau de bord
-DATE_SITE  <- "2026-11-27"      # mise en ligne de la version finale du site
+LIEN_SITE  <- "https://julesr-source.github.io/clean-energy-ardl/site/"  # site et simulateur de chocs (annexe A11)
+LIEN_TDB   <- "https://julesr-source.github.io/clean-energy-ardl/tableau-de-bord/"  # tableau de bord mensuel (annexe A6)
+DATE_EN_LIGNE <- "2026-11-30"   # mise en ligne du tableau de bord
+DATE_SITE  <- "2026-11-30"      # mise en ligne de la version finale du site
 lien_ <- function(url, texte) if (is.na(url)) texte else
   paste0("[", texte, "](", url, ")")
 url_ <- function(url) if (is.na(url)) "" else paste0("<", url, ">")

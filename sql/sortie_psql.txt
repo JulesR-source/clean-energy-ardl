@@ -1,0 +1,141 @@
+DROP TABLE IF EXISTS chocs, base_projet;
+psql:sql/01_creer_tables.sql:18: NOTICE:  table "chocs" does not exist, skipping
+psql:sql/01_creer_tables.sql:18: NOTICE:  table "base_projet" does not exist, skipping
+DROP TABLE
+CREATE TABLE base_projet (
+  mois         TEXT PRIMARY KEY,
+  clean        NUMERIC,
+  nasdaq       NUMERIC,
+  wti          NUMERIC,
+  r10          NUMERIC,
+  pbw          NUMERIC,
+  acwi         NUMERIC,
+  fedfunds     NUMERIC,
+  lclean       NUMERIC,
+  lnasdaq      NUMERIC,
+  lwti         NUMERIC,
+  lpbw         NUMERIC,
+  lacwi        NUMERIC,
+  c2020m03     SMALLINT NOT NULL,
+  c2020m04     SMALLINT NOT NULL,
+  c2020m05     SMALLINT NOT NULL,
+  c2020m06     SMALLINT NOT NULL,
+  c2020m07     SMALLINT NOT NULL,
+  c2020m08     SMALLINT NOT NULL,
+  c2020m09     SMALLINT NOT NULL,
+  c2020m10     SMALLINT NOT NULL,
+  c2020m11     SMALLINT NOT NULL,
+  c2020m12     SMALLINT NOT NULL,
+  c2020m03_l   SMALLINT NOT NULL,
+  c2020m04_l   SMALLINT NOT NULL,
+  c2020m05_l   SMALLINT NOT NULL,
+  c2020m06_l   SMALLINT NOT NULL,
+  c2020m07_l   SMALLINT NOT NULL,
+  c2020m08_l   SMALLINT NOT NULL,
+  c2020m09_l   SMALLINT NOT NULL,
+  c2020m10_l   SMALLINT NOT NULL,
+  c2020m11_l   SMALLINT NOT NULL,
+  c2020m12_l   SMALLINT NOT NULL,
+  c2021m01_l   SMALLINT NOT NULL,
+  c2021m02_l   SMALLINT NOT NULL,
+  c2021m03_l   SMALLINT NOT NULL,
+  c2021m04_l   SMALLINT NOT NULL,
+  c2021m05_l   SMALLINT NOT NULL,
+  c2021m06_l   SMALLINT NOT NULL
+);
+CREATE TABLE
+CREATE TABLE chocs (
+  debut  TEXT NOT NULL,          -- premier mois du choc (AAAA-MM)
+  fin    TEXT NOT NULL,          -- dernier mois du choc (inclus)
+  type   TEXT NOT NULL,          -- 'Choc pétrolier', 'Choc de taux' ou 'Covid'
+  PRIMARY KEY (debut, type)
+);
+CREATE TABLE
+COMMENT ON TABLE base_projet IS 'Copie du classeur data/base_projet.xlsx : moyennes mensuelles 2008-07 à 2026-10';
+COMMENT
+COMMENT ON TABLE chocs IS 'Périodes de chocs étudiées (R/fonctions.R, CHOCS) et fenêtre Covid du modèle';
+COMMENT
+COPY  base_projet FROM STDIN WITH (FORMAT csv, HEADER true, DELIMITER ',', NULL 'NA');
+COPY 220
+COPY  chocs FROM STDIN WITH (FORMAT csv, HEADER true, DELIMITER ',');
+COPY 6
+SELECT mois, ROUND(clean, 2) AS icln, wti AS petrole, r10 AS taux_10ans, ROUND(nasdaq, 0) AS nasdaq
+FROM base_projet ORDER BY mois LIMIT 5;
+  mois   | icln  | petrole | taux_10ans | nasdaq 
+---------+-------+---------+------------+--------
+ 2008-07 | 33.75 |  133.37 |       4.01 |   2278
+ 2008-08 | 33.38 |  116.67 |       3.89 |   2389
+ 2008-09 | 28.65 |  104.11 |       3.69 |   2206
+ 2008-10 | 17.66 |   76.61 |       3.81 |   1730
+ 2008-11 | 13.66 |   57.31 |       3.53 |   1543
+(5 rows)
+
+SELECT * FROM chocs ORDER BY debut;
+  debut  |   fin   |      type      
+---------+---------+----------------
+ 2008-07 | 2008-12 | Choc pétrolier
+ 2013-05 | 2013-09 | Choc de taux
+ 2014-06 | 2016-02 | Choc pétrolier
+ 2020-03 | 2021-06 | Covid
+ 2022-02 | 2022-06 | Choc pétrolier
+ 2022-03 | 2023-10 | Choc de taux
+(6 rows)
+
+SELECT COUNT(*)                         AS lignes,
+       COUNT(DISTINCT mois)             AS mois_distincts,
+       MIN(mois)                        AS premier_mois,
+       MAX(mois)                        AS dernier_mois,
+       COUNT(*) - COUNT(clean)          AS icln_vides,
+       COUNT(*) - COUNT(wti)            AS petrole_vides,
+       COUNT(*) - COUNT(r10)            AS taux_vides,
+       COUNT(*) - COUNT(nasdaq)         AS nasdaq_vides,
+       ROUND(MIN(clean), 2)             AS icln_min,
+       ROUND(MAX(clean), 2)             AS icln_max,
+       ROUND(MIN(r10), 2)               AS taux_min,
+       ROUND(MAX(r10), 2)               AS taux_max
+FROM base_projet;
+ lignes | mois_distincts | premier_mois | dernier_mois | icln_vides | petrole_vides | taux_vides | nasdaq_vides | icln_min | icln_max | taux_min | taux_max 
+--------+----------------+--------------+--------------+------------+---------------+------------+--------------+----------+----------+----------+----------
+    220 |            220 | 2008-07      | 2026-10      |          0 |             0 |          0 |            0 |     4.92 |    33.75 |     0.62 |     5.13
+(1 row)
+
+WITH tous_les_mois AS (
+  SELECT TO_CHAR(m, 'YYYY-MM') AS mois
+  FROM generate_series((SELECT MIN(mois) || '-01' FROM base_projet)::date,
+                       (SELECT MAX(mois) || '-01' FROM base_projet)::date,
+                       INTERVAL '1 month') AS m
+)
+SELECT COUNT(*) AS mois_manquants
+FROM tous_les_mois t LEFT JOIN base_projet b ON b.mois = t.mois
+WHERE b.mois IS NULL;
+ mois_manquants 
+----------------
+              0
+(1 row)
+
+SELECT mois, ROUND(clean, 2) AS icln
+FROM base_projet
+WHERE c2020m03_l + c2020m04_l + c2020m05_l + c2020m06_l + c2020m07_l + c2020m08_l
+    + c2020m09_l + c2020m10_l + c2020m11_l + c2020m12_l + c2021m01_l + c2021m02_l
+    + c2021m03_l + c2021m04_l + c2021m05_l + c2021m06_l = 1
+ORDER BY mois;
+  mois   | icln  
+---------+-------
+ 2020-03 |  9.59
+ 2020-04 |  9.44
+ 2020-05 | 10.31
+ 2020-06 | 11.46
+ 2020-07 | 13.00
+ 2020-08 | 15.04
+ 2020-09 | 15.63
+ 2020-10 | 18.89
+ 2020-11 | 20.22
+ 2020-12 | 23.51
+ 2021-01 | 29.37
+ 2021-02 | 27.26
+ 2021-03 | 22.28
+ 2021-04 | 22.03
+ 2021-05 | 20.50
+ 2021-06 | 21.25
+(16 rows)
+

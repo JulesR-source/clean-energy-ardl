@@ -1,0 +1,175 @@
+---
+title: "ICLN : suivi mensuel des chocs pétroliers et de taux"
+author: "Projet ARDL Clean Energy, M1 FRD, Université Catholique de Lille"
+format:
+  dashboard:
+    orientation: rows
+lang: fr
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+# Tableau de bord (adaptée au modèle en différences).
+# Toutes les valeurs viennent des fichiers produits par R/01 à 05 ; aucun
+# chiffre n'est tapé à la main.
+library(ggplot2); library(jsonlite); library(zoo)
+source("../R/fonctions.R", encoding = "UTF-8")
+cf    <- fromJSON("../data/coefficients_rapport.json")
+sv    <- read.csv("../data/suivi.csv", stringsAsFactors = FALSE)
+dec   <- read.csv("../data/decomposition.csv", stringsAsFactors = FALSE)
+ctrl  <- read.csv("../data/controles_dernier.csv", stringsAsFactors = FALSE)
+hist  <- read.csv("../data/coefficients_historique.csv", stringsAsFactors = FALSE)
+statut <- tail(read.csv("../data/controles.csv", stringsAsFactors = FALSE)$statut, 1)
+maj <- if (file.exists("../data/maj_statut.txt")) readLines("../data/maj_statut.txt") else
+  c("statut de la collecte inconnu", "date inconnue")
+sv$date <- as.Date(zoo::as.yearmon(sv$mois))
+der <- sv[tail(which(!is.na(sv$z)), 1), ]                # dernier mois lisible
+fr  <- function(x, d = 1) formatC(x, format = "f", digits = d, decimal.mark = ",",
+                                  flag = "+")
+coul_z <- if (abs(der$z) < 1) "success" else if (abs(der$z) < 2) "warning" else "danger"
+coul_statut <- c("fiable" = "success", "à surveiller" = "warning",
+                 "à réexaminer" = "danger")[[statut]]
+lt <- ctrl$statut[1]                                     # relation de long terme
+# Thème du tableau de bord : celui du rapport, en plus gros (les cartes sont petites)
+theme_dash <- theme_projet + theme(text = element_text(size = 13),
+                                   axis.text = element_text(size = 11),
+                                   strip.text = element_text(size = 12, face = "bold"),
+                                   legend.text = element_text(size = 11))
+knitr::opts_chunk$set(fig.width = 8, fig.height = 4.2)
+```
+
+# Le mois
+
+## Row {height=20%}
+
+```{r}
+#| content: valuebox
+#| title: "Dernier mois disponible"
+list(icon = "calendar", color = "primary", value = der$mois)
+```
+
+```{r}
+#| content: valuebox
+#| title: "Variation d'ICLN du mois"
+list(icon = "graph-up-arrow", color = "secondary",
+     value = paste(fr(der$variation_observee_pct), "%"))
+```
+
+```{r}
+#| content: valuebox
+#| title: "Expliquée par le modèle"
+list(icon = "calculator", color = "info",
+     value = paste(fr(der$variation_expliquee_pct), "%"))
+```
+
+```{r}
+#| content: valuebox
+#| title: "Surprise du mois (z)"
+list(icon = "lightning", color = coul_z, value = fr(der$z, 2))
+```
+
+```{r}
+#| content: valuebox
+#| title: "Relation de long terme"
+list(icon = "link-45deg", color = if (lt == "absente") "secondary" else "warning",
+     value = lt)
+```
+
+```{r}
+#| content: valuebox
+#| title: "Statut du modèle"
+list(icon = "shield-check", color = coul_statut, value = statut)
+```
+
+## Row {height=45%}
+
+```{r}
+#| title: "Réalité contre modèle, 36 derniers mois ($ par part, coefficients figés du rapport)"
+r <- sv[sv$date > max(sv$date) - 36 * 30.5, ]
+d <- rbind(data.frame(date = r$date, valeur = r$cours, serie = "Cours observé d'ICLN"),
+           data.frame(date = r$date, valeur = r$ajuste_dollars,
+                      serie = "Modèle : valeur ajustée à un mois"))
+ggplot(d, aes(date, valeur, colour = serie, linetype = serie, shape = serie)) +
+  geom_line(linewidth = 0.7, na.rm = TRUE) + geom_point(size = 1.6, na.rm = TRUE) +
+  scale_colour_manual(name = NULL, values = unname(COULEURS[c("observe", "ajuste")])) +
+  scale_linetype_manual(name = NULL, values = c("solid", "dashed")) +
+  scale_shape_manual(name = NULL, values = c(NA, 16)) +
+  scale_x_date(date_labels = "%m/%Y") +
+  labs(x = NULL, y = "$ par part") + theme_dash
+```
+
+```{r}
+#| title: "Qu'est-ce qui a fait bouger ICLN ? (points de %)"
+dec$facteur <- factor(dec$facteur, levels = unique(dec$facteur))
+dec$periode <- factor(paste0(dec$periode, " (", dec$du, " à ", dec$au, ")"),
+                      levels = unique(paste0(dec$periode, " (", dec$du, " à ", dec$au, ")")))
+ggplot(dec, aes(facteur, contribution, fill = facteur)) + geom_col(width = .6) +
+  geom_hline(yintercept = 0) + facet_wrap(~ periode, scales = "free_y") +
+  scale_fill_manual(values = unname(c(COULEURS[c("petrole", "taux", "nasdaq")],
+                                      "grey55", "grey80", COULEURS[["equilibre"]])),
+                    guide = "none") +
+  labs(x = NULL, y = "Contribution (points de %)",
+       caption = "La somme des six barres redonne la variation observée d'ICLN (en points de log).") +
+  theme_dash + theme(axis.text.x = element_text(angle = 30, hjust = 1))
+```
+
+## Row {height=35%}
+
+```{r}
+#| title: "Surprises mensuelles du modèle depuis le début de l'estimation (z ; pointillés : ±2)"
+#| fig-width: 14
+#| fig-height: 3.6
+s <- sv[!is.na(sv$z), ]
+s$zone <- ifelse(abs(s$z) > 2, "Au-delà de ±2", "Entre −2 et +2")
+ggplot(s, aes(date, z, fill = zone)) +
+  geom_hline(yintercept = c(-2, 2), linetype = "dashed", colour = "grey40") +
+  geom_col(width = 25) +
+  scale_fill_manual(name = NULL, values = c("Au-delà de ±2" = COULEURS[["equilibre"]],
+                                            "Entre −2 et +2" = COULEURS[["ajuste"]])) +
+  labs(x = NULL, y = "z") + theme_dash
+```
+
+# Contrôles et méthode
+
+## Row {height=60%}
+
+```{r}
+#| title: "Stabilité : effets à 12 mois réestimés chaque mois (zone : bande à 95 % du rapport)"
+#| width: 60%
+ech <- c(dlwti = 10, dr10 = 100, dlnasdaq = 10)
+lab <- c(dlwti = "Pétrole : +10 %", dr10 = "Taux : +1 point", dlnasdaq = "Nasdaq : +10 %")
+dh  <- as.Date(zoo::as.yearmon(hist$dernier_mois))
+h <- do.call(rbind, lapply(names(ech), function(v) data.frame(
+  date = dh, facteur = factor(lab[[v]], levels = unname(lab)),
+  effet = ech[[v]] * hist[[paste0("effet12_", v)]])))
+# Une seule bande par facteur, posée sur des dates (l'axe des x est un axe de dates)
+bandes <- do.call(rbind, lapply(names(ech), function(v) data.frame(
+  facteur = factor(lab[[v]], levels = unname(lab)),
+  debut = min(dh) - 45, fin = max(dh) + 45,
+  bas = ech[[v]] * cf$differences$bande_12_mois[[v]]$bas,
+  haut = ech[[v]] * cf$differences$bande_12_mois[[v]]$haut)))
+ggplot(h, aes(date, effet)) +
+  geom_rect(data = bandes, aes(xmin = debut, xmax = fin, ymin = bas, ymax = haut),
+            inherit.aes = FALSE, fill = "#56B4E9", alpha = 0.3) +
+  geom_hline(yintercept = 0, colour = "grey40") + geom_point(size = 2.5) +
+  facet_wrap(~ facteur, scales = "free_y") + scale_x_date(date_labels = "%m/%Y") +
+  labs(x = NULL, y = "Effet sur ICLN (%)") + theme_dash
+```
+
+```{r}
+#| title: "Contrôles du mois"
+#| width: 40%
+knitr::kable(ctrl, col.names = c("Contrôle", "Valeur", "Statut"))
+```
+
+## Row {height=40%}
+
+::: {.card title="Méthode"}
+Le test aux bornes du rapport ne trouve pas de relation de long terme entre ICLN, le pétrole WTI, le taux à 10 ans et le Nasdaq : il n'y a donc pas d'« équilibre » ni de signal de sur- ou sous-évaluation. Chaque mois, le tableau de bord applique les coefficients figés du modèle en différences du rapport : il calcule la variation d'ICLN que le modèle explique, la part du pétrole, du taux, du Nasdaq et du passé d'ICLN, et la surprise du mois (z = surprise divisée par l'écart-type des résidus du rapport ; au-delà de ±2, le mois est inhabituel). Il refait aussi le test aux bornes et les diagnostics sur les données à jour, et réestime les effets à 12 mois pour vérifier qu'ils restent dans la bande à 95 % du rapport. Covid neutralisé par des indicatrices, jamais interprété.
+
+Mise à jour : `r maj[2]` (`r maj[1]`). Sources : Yahoo Finance, FRED. **Projet pédagogique : ce n'est pas un conseil en investissement.**
+:::

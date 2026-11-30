@@ -1,0 +1,34 @@
+{
+  "chocs": [
+    {
+      "debut": "2008-07",
+      "fin": "2008-12",
+      "type": "Choc pétrolier"
+    },
+    {
+      "debut": "2014-06",
+      "fin": "2016-02",
+      "type": "Choc pétrolier"
+    },
+    {
+      "debut": "2022-02",
+      "fin": "2022-06",
+      "type": "Choc pétrolier"
+    },
+    {
+      "debut": "2013-05",
+      "fin": "2013-09",
+      "type": "Choc de taux"
+    },
+    {
+      "debut": "2022-03",
+      "fin": "2023-10",
+      "type": "Choc de taux"
+    }
+  ],
+  "covid": {
+    "debut": "2020-03",
+    "fin": "2021-06",
+    "statut": "neutralisé par indicatrices, non étudié"
+  }
+}

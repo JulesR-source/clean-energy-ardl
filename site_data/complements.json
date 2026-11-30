@@ -1,0 +1,98 @@
+{
+  "donnees": {
+    "debut": "2008-07",
+    "fin": "2026-10",
+    "n_mois": 220,
+    "telechargees_le": "2026-11-11 10:28 CET"
+  },
+  "rupture": {
+    "supF": 31.375541,
+    "p": 0.012201,
+    "date": "2012-08",
+    "ic_bas": "2011-05",
+    "ic_haut": "2013-05",
+    "ruptures_bic": 0
+  },
+  "effets_par_periode": [
+    {
+      "periode": "2008-08 à 2012-08",
+      "n_obs": 46,
+      "effet": "nasdaq_0",
+      "estimation": 10.665893,
+      "et": 2.424026,
+      "bas": 5.914803,
+      "haut": 15.416984
+    },
+    {
+      "periode": "2008-08 à 2012-08",
+      "n_obs": 46,
+      "effet": "taux_1",
+      "estimation": 3.380434,
+      "et": 6.484245,
+      "bas": -9.328685,
+      "haut": 16.089554
+    },
+    {
+      "periode": "2008-08 à 2012-08",
+      "n_obs": 46,
+      "effet": "petrole_12",
+      "estimation": 1.42003,
+      "et": 1.286871,
+      "bas": -1.102238,
+      "haut": 3.942297
+    },
+    {
+      "periode": "2012-09 à 2026-10",
+      "n_obs": 151,
+      "effet": "nasdaq_0",
+      "estimation": 7.875261,
+      "et": 0.989023,
+      "bas": 5.936776,
+      "haut": 9.813746
+    },
+    {
+      "periode": "2012-09 à 2026-10",
+      "n_obs": 151,
+      "effet": "taux_1",
+      "estimation": -12.956099,
+      "et": 3.076022,
+      "bas": -18.985102,
+      "haut": -6.927096
+    },
+    {
+      "periode": "2012-09 à 2026-10",
+      "n_obs": 151,
+      "effet": "petrole_12",
+      "estimation": 1.512103,
+      "et": 0.710015,
+      "bas": 0.120472,
+      "haut": 2.903733
+    }
+  ],
+  "prevision": {
+    "resume": [
+      {
+        "methode": "ARDL en différences (dynamique, conditionnelle)",
+        "RMSE_dollars": 2.041444,
+        "MAE_dollars": 1.706599,
+        "MAPE_pct": 8.908052
+      },
+      {
+        "methode": "ARDL en niveau (pour mémoire)",
+        "RMSE_dollars": 2.273358,
+        "MAE_dollars": 1.937842,
+        "MAPE_pct": 10.134268
+      },
+      {
+        "methode": "Marche aléatoire",
+        "RMSE_dollars": 2.649121,
+        "MAE_dollars": 2.114438,
+        "MAPE_pct": 10.874836
+      }
+    ],
+    "dm_p": 0.105442,
+    "n_previsions_1_mois": 22,
+    "debut_test": "2025-11",
+    "fin_test": "2026-10"
+  }
+}

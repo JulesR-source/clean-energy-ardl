@@ -1,0 +1,86 @@
+{
+  "bounds": {
+    "F": 2.385413,
+    "I0_5": 3.224392,
+    "I1_5": 4.354236,
+    "t": -1.79215,
+    "t_I0_5": -2.865049,
+    "t_I1_5": -3.771319,
+    "conclusion": "pas de cointégration au seuil de 5 %",
+    "F_cas2": 2.875678,
+    "I0_5_cas2": 2.77498,
+    "I1_5_cas2": 3.65953,
+    "conclusion_cas2": "indécis"
+  },
+  "modele_differences": {
+    "ordre": [3, 0, 2, 1],
+    "p_values": {
+      "Breusch-Godfrey (12)": 0.111396,
+      "Jarque-Bera": 0.83266,
+      "Shapiro-Wilk": 0.425145,
+      "Breusch-Pagan": 0.105397,
+      "ARCH-LM (12)": 0.981536,
+      "RESET (2 et 3)": 0.41804
+    },
+    "cusum": "OK",
+    "cusumsq": "OK"
+  },
+  "modele_niveau": {
+    "p_values": {
+      "Breusch-Godfrey (12)": 0.09715,
+      "Jarque-Bera": 0.727956,
+      "Shapiro-Wilk": 0.162444,
+      "Breusch-Pagan": 0.125191,
+      "ARCH-LM (12)": 0.968831,
+      "RESET (2 et 3)": 0.218326
+    },
+    "cusum": "OK",
+    "cusumsq": "OK"
+  },
+  "normalite": "Jarque-Bera et Shapiro-Wilk calculés hors mois Covid (résidus nuls par construction)",
+  "stationnarite": [
+    {
+      "variable": "lclean",
+      "adf_p_niveau": 0.433095,
+      "pp_p_niveau": 0.333151,
+      "kpss_p_niveau": 0.01,
+      "adf_p_diff": 0.01,
+      "pp_p_diff": 0.01,
+      "kpss_p_diff": 0.09452,
+      "ordre": "I(1)"
+    },
+    {
+      "variable": "lwti",
+      "adf_p_niveau": 0.419505,
+      "pp_p_niveau": 0.086591,
+      "kpss_p_niveau": 0.01,
+      "adf_p_diff": 0.01,
+      "pp_p_diff": 0.01,
+      "kpss_p_diff": 0.1,
+      "ordre": "I(1)"
+    },
+    {
+      "variable": "r10",
+      "adf_p_niveau": 0.891019,
+      "pp_p_niveau": 0.731275,
+      "kpss_p_niveau": 0.01,
+      "adf_p_diff": 0.01,
+      "pp_p_diff": 0.01,
+      "kpss_p_diff": 0.1,
+      "ordre": "I(1)"
+    },
+    {
+      "variable": "lnasdaq",
+      "adf_p_niveau": 0.034962,
+      "pp_p_niveau": 0.01,
+      "kpss_p_niveau": 0.1,
+      "adf_p_diff": 0.01,
+      "pp_p_diff": 0.01,
+      "kpss_p_diff": 0.1,
+      "ordre": "I(0) autour d'une tendance"
+    }
+  ],
+  "cv_sim_5": 4.171881,
+  "niveau_reel": 0.0406,
+  "p_emp": 0.34953
+}

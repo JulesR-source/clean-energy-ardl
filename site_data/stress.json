@@ -1,0 +1,131 @@
+{
+  "paliers": [
+    {
+      "palier_points": 0.5,
+      "h": 0,
+      "effet_pct": -1.951748,
+      "effet_dollars": -0.322775
+    },
+    {
+      "palier_points": 0.5,
+      "h": 1,
+      "effet_pct": -3.13471,
+      "effet_dollars": -0.51841
+    },
+    {
+      "palier_points": 0.5,
+      "h": 3,
+      "effet_pct": -0.110395,
+      "effet_dollars": -0.018257
+    },
+    {
+      "palier_points": 0.5,
+      "h": 6,
+      "effet_pct": -0.101213,
+      "effet_dollars": -0.016738
+    },
+    {
+      "palier_points": 0.5,
+      "h": 12,
+      "effet_pct": -0.051019,
+      "effet_dollars": -0.008437
+    },
+    {
+      "palier_points": 1,
+      "h": 0,
+      "effet_pct": -3.865403,
+      "effet_dollars": -0.63925
+    },
+    {
+      "palier_points": 1,
+      "h": 1,
+      "effet_pct": -6.171156,
+      "effet_dollars": -1.020569
+    },
+    {
+      "palier_points": 1,
+      "h": 3,
+      "effet_pct": -0.220669,
+      "effet_dollars": -0.036494
+    },
+    {
+      "palier_points": 1,
+      "h": 6,
+      "effet_pct": -0.202323,
+      "effet_dollars": -0.03346
+    },
+    {
+      "palier_points": 1,
+      "h": 12,
+      "effet_pct": -0.102011,
+      "effet_dollars": -0.01687
+    },
+    {
+      "palier_points": 2,
+      "h": 0,
+      "effet_pct": -7.581393,
+      "effet_dollars": -1.25379
+    },
+    {
+      "palier_points": 2,
+      "h": 1,
+      "effet_pct": -11.96148,
+      "effet_dollars": -1.978157
+    },
+    {
+      "palier_points": 2,
+      "h": 3,
+      "effet_pct": -0.440851,
+      "effet_dollars": -0.072907
+    },
+    {
+      "palier_points": 2,
+      "h": 6,
+      "effet_pct": -0.404237,
+      "effet_dollars": -0.066852
+    },
+    {
+      "palier_points": 2,
+      "h": 12,
+      "effet_pct": -0.203919,
+      "effet_dollars": -0.033723
+    },
+    {
+      "palier_points": 3,
+      "h": 0,
+      "effet_pct": -11.153744,
+      "effet_dollars": -1.844576
+    },
+    {
+      "palier_points": 3,
+      "h": 1,
+      "effet_pct": -17.394474,
+      "effet_dollars": -2.876651
+    },
+    {
+      "palier_points": 3,
+      "h": 3,
+      "effet_pct": -0.660547,
+      "effet_dollars": -0.10924
+    },
+    {
+      "palier_points": 3,
+      "h": 6,
+      "effet_pct": -0.605742,
+      "effet_dollars": -0.100176
+    },
+    {
+      "palier_points": 3,
+      "h": 12,
+      "effet_pct": -0.305722,
+      "effet_dollars": -0.050559
+    }
+  ],
+  "transmission": {
+    "debut": "2022-01",
+    "fin": "2023-08",
+    "hausse_fed_points": 5.25,
+    "hausse_10ans_points": 2.41,
+    "ratio": 0.459048
+  }
+}

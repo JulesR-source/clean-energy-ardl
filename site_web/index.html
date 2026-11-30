@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICLN face aux chocs · Projet ARDL</title>
+<meta name="description" content="Les actions des énergies propres réagissent-elles aux chocs pétroliers et aux chocs de taux ? Étude ARDL de l’ETF ICLN, 2008-2026, avec simulateur de chocs, stress test et Monte-Carlo.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ICLN face aux chocs · Projet ARDL">
+<meta property="og:description" content="Les actions des énergies propres réagissent-elles aux chocs pétroliers et aux chocs de taux ? Étude ARDL de l’ETF ICLN, 2008-2026.">
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0E1A22">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230E1A22'/%3E%3Cpath d='M6 22 L12 15 L17 18 L26 8' fill='none' stroke='%235FD3A0' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!--STYLES-->
+<link rel="stylesheet" href="assets/style.css">
+<!--/STYLES-->
+</head>
+<body>
+<a class="evitement" href="#contenu">Aller au contenu</a>
+
+<header class="entete" id="haut">
+  <div class="entete-in">
+    <a class="marque" href="#accueil" aria-label="Retour à l’accueil">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1E2E39"/><path d="M6 22 L12 15 L17 18 L26 8" fill="none" stroke="#5FD3A0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="marque-nom">ICLN face aux chocs</span><span class="marque-sous">Projet ARDL · M1 FRD</span>
+    </a>
+    <div class="entete-boutons">
+      <a class="bouton-ligne" data-lien="depot" href="#" target="_blank" rel="noopener">Code et données</a>
+      <a class="bouton-plein" data-lien="rapport_pdf" href="#" target="_blank" rel="noopener">Rapport (PDF)</a>
+    </div>
+  </div>
+  <nav id="menu" aria-label="Sections">
+    <ul>
+      <li><a href="#projet"><span class="num">1</span>La question</a></li>
+      <li><a href="#icln"><span class="num">2</span>L’ETF ICLN</a></li>
+      <li><a href="#donnees"><span class="num">3</span>Les données</a></li>
+      <li><a href="#demarche"><span class="num">4</span>La méthode</a></li>
+      <li><a href="#modele"><span class="num">5</span>Les résultats</a></li>
+      <li><a href="#fiabilite"><span class="num">6</span>Fiabilité</a></li>
+      <li><a href="#simulateur"><span class="num">7</span>Les outils</a></li>
+      <li><a href="#annee-2022"><span class="num">8</span>2022</a></li>
+      <li><a href="#reponse"><span class="num">9</span>La réponse</a></li>
+      <li><a href="#methode"><span class="num">10</span>Coulisses</a></li>
+    </ul>
+  </nav>
+  <div class="progression" aria-hidden="true"><i id="progression"></i></div>
+</header>
+
+<!-- Bandeau du simulateur sur téléphone (SIM-13) -->
+<div class="bandeau-sim" id="bandeau-sim" aria-hidden="true">
+  <span id="b-effet"></span> <span class="b-sep">après <span id="b-horizon"></span></span> <span class="b-barre">│</span> <span id="b-prix"></span>
+</div>
+
+<main id="contenu">
+
+<!-- ===================================================== ACCUEIL -->
+<section id="accueil" class="accueil" aria-labelledby="titre-accueil">
+  <div class="page accueil-grille">
+    <div class="accueil-texte">
+      <p class="eyebrow eyebrow-clair">Projet d’économétrie des séries temporelles · Université Catholique de Lille</p>
+      <h1 id="titre-accueil">Les actions des énergies propres réagissent-elles aux <span class="mot-petrole">chocs pétroliers</span> et aux <span class="mot-taux">chocs de taux</span>&nbsp;?</h1>
+      <p class="accueil-sous">Nous étudions l’ETF ICLN, un panier mondial d’énergies propres, de <span data-v="debut"></span> à <span data-v="fin"></span>, avec un <dfn class="terme" data-terme="ardl" tabindex="0">modèle ARDL</dfn>, une fois pris en compte le marché des valeurs technologiques (Nasdaq).</p>
+      <div class="boutons">
+        <a class="btn btn-principal" href="#reponse-courte">La réponse en 30 secondes ↓</a>
+        <a class="btn btn-sombre" href="#simulateur">Tester un choc</a>
+      </div>
+    </div>
+    <figure class="accueil-visuel">
+      <figcaption>Cours d’ICLN, en dollars par part, et les chocs étudiés</figcaption>
+      <div id="g-accueil" class="zone-graphique" role="img" aria-label="Cours mensuel d’ICLN de 2008 à 2026, avec les périodes de chocs pétroliers, de chocs de taux et la période Covid"></div>
+      <p class="accueil-infos">Dernier cours&nbsp;: <span data-v="p0"></span>&nbsp;$ (<span data-v="mois_fin"></span>) · <span data-v="n_mois"></span>&nbsp;mois · Yahoo Finance</p>
+    </figure>
+  </div>
+</section>
+
+<!-- ===================================================== LA RÉPONSE EN 30 SECONDES -->
+<section id="reponse-courte" class="bloc-blanc" aria-labelledby="titre-courte">
+  <div class="page">
+    <div class="tete-ligne">
+      <div><p class="eyebrow">La réponse en 30 secondes</p><h2 id="titre-courte" class="h2-moyen">Oui pour les deux chocs, mais pas de la même façon</h2></div>
+      <p class="tete-note">Effets moyens mesurés par le modèle, les autres facteurs restant inchangés. Intervalles et tests en sections 5 et 6.</p>
+    </div>
+    <div class="trois">
+      <a class="reponse-carte" href="#modele" style="--c:#E69F00">
+        <span class="tag">Choc pétrolier · +10&nbsp;%</span>
+        <span class="reponse-verdict">Oui, mais peu</span>
+        <span class="reponse-chiffre" data-v="cle_petrole"></span>
+        <span class="reponse-texte">Hausse d’ICLN au bout d’un an. Le signe attendu (substitution) est là&nbsp;; l’effet est significatif mais faible.</span>
+        <span class="lien-fleche">Voir le détail →</span>
+      </a>
+      <a class="reponse-carte" href="#modele" style="--c:#56B4E9">
+        <span class="tag">Choc de taux · +1&nbsp;point</span>
+        <span class="reponse-verdict">Oui, fort mais bref</span>
+        <span class="reponse-chiffre" data-v="cle_taux"></span>
+        <span class="reponse-texte">Baisse d’ICLN en un mois, le creux. Trois mois après, l’effet s’est effacé (<span data-v="taux_h3"></span>, non significatif).</span>
+        <span class="lien-fleche">Voir le détail →</span>
+      </a>
+      <a class="reponse-carte" href="#modele" style="--c:#009E73">
+        <span class="tag">Contrôle · Nasdaq +10&nbsp;%</span>
+        <span class="reponse-verdict">Le premier moteur</span>
+        <span class="reponse-chiffre" data-v="cle_nasdaq"></span>
+        <span class="reponse-texte">Hausse d’ICLN le mois même&nbsp;: ICLN se comporte d’abord comme une valeur technologique.</span>
+        <span class="lien-fleche">Voir le détail →</span>
+      </a>
+    </div>
+    <div class="bandeau-gris"><strong>Aucun lien durable</strong><span>Le <dfn class="terme" data-terme="bornes" tabindex="0">test aux bornes</dfn> ne trouve pas de relation de long terme (F = <span data-v="F"></span>, sous le seuil de <span data-v="I0"></span>)&nbsp;: les chocs font bouger ICLN quelques mois, puis leur effet s’efface.</span></div>
+  </div>
+</section>
+
+<!-- ===================================================== LE PARCOURS -->
+<section id="parcours" class="bloc-blanc bloc-serre" aria-labelledby="titre-parcours">
+  <div class="page">
+    <p class="eyebrow">Le parcours</p>
+    <h2 id="titre-parcours" class="h2-moyen">Dix étapes, quatre chapitres&nbsp;: suivez les numéros</h2>
+    <div class="chapitres">
+      <div class="chapitre"><p class="eyebrow">Chapitre I</p><h3>Comprendre</h3><ul>
+        <li><a href="#projet"><span class="num">1</span><span><b>La question</b><small>Deux chocs, un contrôle, trois canaux</small></span></a></li>
+        <li><a href="#icln"><span class="num">2</span><span><b>L’ETF ICLN</b><small>Ce que contient le panier</small></span></a></li>
+        <li><a href="#donnees"><span class="num">3</span><span><b>Les données</b><small>18 ans de chocs, mois par mois</small></span></a></li></ul></div>
+      <div class="chapitre"><p class="eyebrow">Chapitre II</p><h3>Mesurer</h3><ul>
+        <li><a href="#demarche"><span class="num">4</span><span><b>La méthode</b><small>De la stationnarité au modèle</small></span></a></li>
+        <li><a href="#modele"><span class="num">5</span><span><b>Les résultats</b><small>Les effets, mois par mois</small></span></a></li>
+        <li><a href="#fiabilite"><span class="num">6</span><span><b>Fiabilité</b><small>Peut-on croire ces chiffres&nbsp;?</small></span></a></li></ul></div>
+      <div class="chapitre"><p class="eyebrow">Chapitre III</p><h3>Appliquer</h3><ul>
+        <li><a href="#simulateur"><span class="num">7</span><span><b>Les outils</b><small>Simulateur, stress test, Monte-Carlo</small></span></a></li>
+        <li><a href="#annee-2022"><span class="num">8</span><span><b>2022</b><small>L’année des deux chocs, rejouée</small></span></a></li></ul></div>
+      <div class="chapitre"><p class="eyebrow">Chapitre IV</p><h3>Conclure</h3><ul>
+        <li><a href="#reponse"><span class="num">9</span><span><b>La réponse</b><small>La question, tranchée</small></span></a></li>
+        <li><a href="#methode"><span class="num">10</span><span><b>Coulisses</b><small>Code R, base SQL, limites</small></span></a></li></ul></div>
+    </div>
+    <p class="note">Pressé&nbsp;? Lisez 1, 2, 5 et 9&nbsp;: environ cinq minutes. Chaque section commence par un encadré «&nbsp;En clair&nbsp;», sans jargon&nbsp;; les mots soulignés en pointillés ont une définition au survol.</p>
+  </div>
+</section>
+
+<!-- ===================================================== 1. LA QUESTION -->
+<section id="projet" class="section section-alt" aria-labelledby="titre-projet">
+  <div class="page">
+    <div class="tete-section"><span class="num-grand">1</span><div><p class="eyebrow">Chapitre I · Comprendre</p><h2 id="titre-projet">La question&nbsp;: deux chocs étudiés, un contrôle</h2></div></div>
+    <p class="en-clair"><b>En clair</b>Deux chocs peuvent toucher les entreprises d’énergies propres&nbsp;: un pétrole plus cher et des taux d’intérêt plus hauts. Le Nasdaq résume le marché des valeurs technologiques&nbsp;: on l’ajoute pour ne pas attribuer aux chocs ce qui vient de la tendance de la tech.</p>
+    <div class="trois">
+      <article class="canal" style="--c:#E69F00;--c-pale:#F5C766;--c-texte:#8A5A00">
+        <span class="canal-tag">Choc étudié n°&nbsp;1</span>
+        <h3>Pétrole</h3>
+        <p><b>Substitution.</b> Quand le pétrole est cher, l’électricité solaire ou éolienne devient plus compétitive&nbsp;: les énergies propres devraient en profiter.</p>
+        <div class="canal-signe"><span>+</span>Signe attendu par la théorie</div>
+        <p class="canal-mesure">Ce que mesure le modèle&nbsp;: <strong><span data-v="cle_petrole"></span> en 12&nbsp;mois</strong></p>
+      </article>
+      <article class="canal" style="--c:#56B4E9;--c-pale:#A9DBF5;--c-texte:#1F6E9E">
+        <span class="canal-tag">Choc étudié n°&nbsp;2</span>
+        <h3>Taux à 10&nbsp;ans</h3>
+        <p><b>Coût du capital.</b> Centrales et parcs se financent à crédit, et leurs profits arrivent tard&nbsp;: un taux plus haut les pénalise.</p>
+        <div class="canal-signe"><span>−</span>Signe attendu par la théorie</div>
+        <p class="canal-mesure">Ce que mesure le modèle&nbsp;: <strong><span data-v="cle_taux"></span> en 1&nbsp;mois</strong></p>
+      </article>
+      <article class="canal" style="--c:#009E73;--c-pale:#E3E8EB;--c-texte:#00755A">
+        <span class="canal-tag">Variable de contrôle</span>
+        <h3>Nasdaq</h3>
+        <p><b>Valeur de croissance.</b> Ces entreprises sont jeunes et innovantes&nbsp;: en bourse, elles évoluent comme les valeurs technologiques.</p>
+        <div class="canal-signe"><span>+</span>Signe attendu par la théorie</div>
+        <p class="canal-mesure">Ce que mesure le modèle&nbsp;: <strong><span data-v="cle_nasdaq"></span> le mois même</strong></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 2. L'ETF ICLN -->
+<section id="icln" class="section" aria-labelledby="titre-icln">
+  <div class="page">
+    <div class="tete-section"><span class="num-grand">2</span><div><p class="eyebrow">Chapitre I · Comprendre</p><h2 id="titre-icln">L’ETF ICLN&nbsp;: ce que l’on achète vraiment</h2></div></div>
+    <p class="en-clair"><b>En clair</b>Un ETF est un fonds coté en bourse&nbsp;: avec une seule part, on détient un petit morceau de toutes les entreprises du panier. ICLN en contient <span data-v="icln_n"></span>, dans le monde entier. C’est son prix que nous étudions&nbsp;: il représente «&nbsp;un portefeuille d’énergies propres&nbsp;».</p>
+    <dl class="faits">
+      <div><dt>Entreprises détenues</dt><dd data-v="icln_n"></dd></div>
+      <div><dt>Actif net (<span data-v="icln_rep_au_court"></span>)</dt><dd data-v="icln_actif_court"></dd></div>
+      <div><dt>Coté depuis</dt><dd data-v="icln_lancement"></dd></div>
+      <div><dt>Indice suivi</dt><dd class="dd-petit" data-v="icln_indice"></dd></div>
+    </dl>
+    <div class="cent">
+      <figure class="carte cent-dollars">
+        <figcaption>Pour 100&nbsp;$ investis</figcaption>
+        <div class="gaufre" id="o-gaufre" role="img" aria-label="Répartition de 100 dollars investis dans ICLN entre producteurs d’électricité, fabricants d’équipements et autres"></div>
+        <p class="note-petite">Un carré = 1&nbsp;$</p>
+      </figure>
+      <div class="metiers">
+        <article class="metier" style="--c:#11734F">
+          <p class="metier-chiffre"><span data-v="icln_prod"></span>&nbsp;$</p>
+          <h3>vont à des producteurs d’électricité</h3>
+          <p>Ils construisent et exploitent des centrales solaires, éoliennes ou hydrauliques, puis vendent l’électricité. Ils empruntent beaucoup pour construire.</p>
+          <a href="#projet" class="metier-lien" style="color:#1F6E9E">→ d’où leur sensibilité au taux</a>
+        </article>
+        <article class="metier" style="--c:#0072B2">
+          <p class="metier-chiffre"><span data-v="icln_equip"></span>&nbsp;$</p>
+          <h3>vont à des fabricants d’équipements</h3>
+          <p>Panneaux solaires, éoliennes, onduleurs, piles à combustible&nbsp;: des entreprises de croissance, souvent cotées au Nasdaq.</p>
+          <a href="#projet" class="metier-lien" style="color:#00755A">→ d’où leur lien avec la tech</a>
+        </article>
+      </div>
+    </div>
+    <div class="deux deux-15">
+      <div class="carte carte-pad">
+        <h3 class="h3-carte">Les 10 plus grosses entreprises</h3>
+        <div id="o-top" class="liste-barres"></div>
+        <p class="note-petite"><i class="carre" style="background:#11734F"></i> producteur d’électricité · <i class="carre" style="background:#0072B2"></i> fabricant d’équipements · les 15 premières pèsent <span data-v="icln_top15"></span></p>
+      </div>
+      <div class="carte carte-pad">
+        <h3 class="h3-carte">Où sont-elles&nbsp;?</h3>
+        <div id="o-pays" class="liste-barres"></div>
+        <p class="texte-carte">Un fonds mondial, mais coté en dollars sur le Nasdaq&nbsp;: d’où la comparaison avec le taux américain et le Nasdaq.</p>
+      </div>
+    </div>
+    <details class="plus">
+      <summary>Répartition détaillée par secteur et tableau des 15 premières positions</summary>
+      <div class="plus-corps deux">
+        <div id="o-secteurs" class="liste-barres"></div>
+        <div class="tableau-defile"><table class="tableau tableau-positions" id="t-positions"><caption class="sr">Les 15 premières positions d’ICLN</caption><thead><tr><th scope="col">Entreprise</th><th scope="col" class="col-activite">Activité</th><th scope="col">Pays</th><th scope="col" class="nb">Poids</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </details>
+    <p class="encart-gris"><b>À savoir&nbsp;:</b> c’est la composition d’aujourd’hui. <span data-v="icln_histoire"></span> Notre série de prix mélange donc deux paniers&nbsp;: c’est une limite de l’étude. <span class="source" id="o-source-icln"></span></p>
+  </div>
+</section>
+
+<!-- ===================================================== 3. LES DONNÉES -->
+<section id="donnees" class="section section-alt" aria-labelledby="titre-donnees">
+  <div class="page">
+    <div class="tete-section"><span class="num-grand">3</span><div><p class="eyebrow">Chapitre I · Comprendre</p><h2 id="titre-donnees">Les données&nbsp;: 18 ans de chocs, mois par mois</h2></div></div>
+    <p class="en-clair"><b>En clair</b>On suit chaque mois, de <span data-v="debut"></span> à <span data-v="fin"></span>, le prix d’ICLN, du pétrole, du taux à 10&nbsp;ans et du Nasdaq. Les chocs étudiés sont colorés. Le Covid (<span data-v="covid_debut"></span> à <span data-v="covid_fin"></span>) est mis à part&nbsp;: ses mouvements extrêmes fausseraient les effets mesurés. Ces mois restent dans les données, avec une <dfn class="terme" data-terme="indicatrice" tabindex="0">indicatrice</dfn> chacun.</p>
+    <figure class="carte carte-pad graphique">
+      <div class="graphique-tete">
+        <div class="legende" aria-hidden="true">
+          <span><i class="cle-zone" style="--c:#E69F00"></i>Choc pétrolier&nbsp;: 2008, 2014-2016, 2022</span>
+          <span><i class="cle-zone" style="--c:#56B4E9"></i>Choc de taux&nbsp;: 2013, 2022-2023</span>
+          <span><i class="cle-zone" style="--c:#8A97A0"></i>Covid&nbsp;: neutralisé, non étudié</span>
+        </div>
+        <label class="bascule"><input type="checkbox" id="g1-nasdaq"> Afficher le Nasdaq</label>
+      </div>
+      <div id="g1" class="zone-graphique" role="img" aria-label="ICLN, pétrole et taux à 10 ans, moyennes mensuelles de 2008 à 2026, avec les périodes de chocs" aria-describedby="resume-g1"></div>
+      <figcaption id="resume-g1" class="sr">Trois panneaux qui partagent l’axe du temps&nbsp;: cours d’ICLN en dollars par part, prix du pétrole WTI en dollars par baril et taux à 10 ans en %.</figcaption>
+    </figure>
+    <div class="quatre">
+      <div class="carte source-carte"><b><i class="pastille" style="--c:#0E1A22"></i>ICLN</b><span>Cours ajusté de l’ETF iShares Global Clean Energy</span><small><b>Yahoo Finance</b> · $ par part</small></div>
+      <div class="carte source-carte"><b><i class="pastille" style="--c:#E69F00"></i>Pétrole (WTI)</b><span>Prix du baril américain, série MCOILWTICO</span><small><b>FRED</b> · $ par baril</small></div>
+      <div class="carte source-carte"><b><i class="pastille" style="--c:#56B4E9"></i>Taux à 10&nbsp;ans</b><span>Rendement des emprunts d’État américains, GS10</span><small><b>FRED</b> · %</small></div>
+      <div class="carte source-carte"><b><i class="pastille" style="--c:#009E73"></i>Nasdaq</b><span>Indice Nasdaq Composite, ^IXIC</span><small><b>Yahoo Finance</b> · points</small></div>
+    </div>
+    <p class="note">Moyennes mensuelles, <span data-v="n_mois"></span>&nbsp;mois (<span data-v="n_obs"></span> utilisés par le modèle), téléchargées le <span data-v="telecharge"></span> et rangées dans un classeur Excel (<code>data/base_projet.xlsx</code>) qui n’est jamais modifié à la main. Toutes les sorties du projet en partent.</p>
+    <details class="code" data-code="donnees"><summary>Voir le code R&nbsp;: collecte et préparation des données</summary><pre><code></code></pre></details>
+  </div>
+</section>
+
+<!-- ===================================================== 4. LA MÉTHODE -->
+<section id="demarche" class="section" aria-labelledby="titre-demarche">
+  <div class="page">
+    <div class="tete-section"><span class="num-grand">4</span><div><p class="eyebrow">Chapitre II · Mesurer</p><h2 id="titre-demarche">La méthode&nbsp;: quatre questions, dans l’ordre</h2></div></div>
+    <p class="en-clair"><b>En clair</b>On ne choisit pas un modèle au hasard&nbsp;: chaque étape répond à une question, et sa réponse décide de l’étape suivante. La question clé est la troisième&nbsp;: existe-t-il un lien durable entre ICLN et les trois facteurs&nbsp;?</p>
+    <ol class="etapes-flux">
+      <li class="carte"><span class="num">1</span><h3>Stationnarité</h3><p class="question-etape">Les séries ont-elles une tendance&nbsp;?</p><p>Oui pour ICLN, le pétrole et le taux&nbsp;: on les étudie en variations. Aucune n’est «&nbsp;I(2)&nbsp;», ce qui permet le test suivant.</p><small>Tests ADF, Phillips-Perron, KPSS</small></li>
+      <li class="carte"><span class="num">2</span><h3>Retards</h3><p class="question-etape">Combien de mois passés compter&nbsp;?</p><p>Le critère AIC choisit le nombre de retards de chaque variable&nbsp;: ARDL(<span data-v="ordre_n"></span>) en niveau.</p><small>auto_ardl() du package R ARDL</small></li>
+      <li class="carte"><span class="num">3</span><h3>Test aux bornes</h3><p class="question-etape">Existe-t-il un lien durable&nbsp;?</p><p>Non&nbsp;: F = <span data-v="F"></span> reste sous la borne de <span data-v="I0"></span>. Pas de relation de long terme.</p><small>Pesaran, Shin et Smith (2001), cas 3</small></li>
+      <li class="carte"><span class="num">4</span><h3>Modèle en différences</h3><p class="question-etape">Comment ICLN réagit-il, mois par mois&nbsp;?</p><p>ARDL(<span data-v="ordre_d"></span>) sur les variations&nbsp;: il explique <span data-v="r2_pct"></span>&nbsp;% des variations mensuelles d’ICLN.</p><small><dfn class="terme" data-terme="r2" tabindex="0">R²</dfn> = <span data-v="r2"></span> · écart-type des erreurs <span data-v="sigma"></span>&nbsp;% par mois</small></li>
+    </ol>
+    <div class="carte carte-pad">
+      <h3 class="h3-carte">Le test aux bornes, en une image</h3>
+      <p class="texte-carte">On compare la statistique F à deux seuils, au risque de 5&nbsp;%. Sous le premier, aucune relation durable, que les séries soient stationnaires ou non.</p>
+      <div class="jauge" id="o-jauge" role="img" aria-label="Statistique F du test aux bornes comparée aux deux seuils">
+        <div class="jauge-barre"><span class="j1">Pas de lien durable</span><span class="j2">Indécis</span><span class="j3">Lien durable</span></div>
+        <div class="jauge-marque"><b>Notre F = <span data-v="F"></span></b><i></i></div>
+        <div class="jauge-axe"><span class="a0">0</span><span class="aI0">I(0) = <span data-v="I0"></span></span><span class="aI1">I(1) = <span data-v="I1"></span></span><span class="amax">6</span></div>
+      </div>
+    </div>
+    <div class="modele-mots">
+      <p class="eyebrow eyebrow-clair">Le modèle retenu, en mots</p>
+      <p>Variation d’ICLN ce mois = constante + <span class="gris">ses variations des 3 mois passés</span> + <span class="or">pétrole (ce mois)</span> + <span class="ciel">taux (ce mois et les 2 précédents)</span> + <span class="vert">Nasdaq (ce mois et le précédent)</span> + <span data-v="n_covid"></span> indicatrices Covid + surprise</p>
+    </div>
+    <details class="plus">
+      <summary>Les coefficients du modèle en différences</summary>
+      <div class="plus-corps"><div class="tableau-defile"><table class="tableau" id="t-coefs"><caption class="sr">Coefficients du modèle en différences</caption><thead><tr><th scope="col">Terme</th><th scope="col">Ce qu’il mesure</th><th scope="col" class="nb">Coefficient</th></tr></thead><tbody></tbody></table></div></div>
+    </details>
+    <details class="plus">
+      <summary>Stationnarité des séries&nbsp;: les p-values des tests</summary>
+      <div class="plus-corps"><div class="tableau-defile"><table class="tableau" id="t-station"><caption class="sr">Tests de stationnarité</caption><thead><tr><th scope="col">Série</th><th scope="col">ADF</th><th scope="col">PP</th><th scope="col">KPSS</th><th scope="col">ADF (diff.)</th><th scope="col">PP (diff.)</th><th scope="col">KPSS (diff.)</th><th scope="col">Ordre</th></tr></thead><tbody></tbody></table></div></div>
+    </details>
+    <details class="code" data-code="modele"><summary>Voir le code R&nbsp;: estimation du modèle en différences</summary><pre><code></code></pre></details>
+  </div>
+</section>
+
+<!-- ===================================================== 5. LES RÉSULTATS -->
+<section id="modele" class="section section-alt" aria-labelledby="titre-modele">
+  <div class="page">
+    <div class="tete-section"><span class="num-grand">5</span><div><p class="eyebrow">Chapitre II · Mesurer</p><h2 id="titre-modele">Les résultats&nbsp;: de combien, et pendant combien de temps&nbsp;?</h2></div></div>
+    <p class="en-clair"><b>En clair</b>Pour chaque facteur, on suppose une hausse qui dure, et on suit ICLN mois après mois. La courbe donne la variation totale depuis le choc&nbsp;; la bande colorée, la marge d’incertitude. Si la bande contient zéro, l’effet n’est pas significatif.</p>
+    <div class="carte lire-cumul">
+      <div><p class="eyebrow">Comment lire un <dfn class="terme" data-terme="cumul" tabindex="0">effet cumulé</dfn></p><p class="texte-carte">Exemple&nbsp;: le taux à 10&nbsp;ans monte d’1&nbsp;point et y reste.</p></div>
+      <div class="lc"><span>Le mois du choc</span><strong data-v="taux_h0"></strong><small>ICLN baisse tout de suite</small></div>
+      <div class="lc"><span>1 mois après</span><strong data-v="cle_taux"></strong><small>le creux&nbsp;: l’effet le plus fort</small></div>
+      <div class="lc lc-gris"><span>3 mois après</span><strong data-v="taux_h3"></strong><small>ICLN a récupéré&nbsp;: l’effet s’est effacé</small></div>
+    </div>
+    <div id="g3" class="trois" role="group" aria-label="Effets cumulés de 0 à 24 mois, avec leur intervalle à 95 %"></div>
+    <p class="note">Variations exactes en %&nbsp;; intervalles à 95&nbsp;% par <dfn class="terme" data-terme="bootstrap" tabindex="0">bootstrap</dfn> (partie 6 du rapport). Le rapport les donne en points de logarithme, très proches pour de petits chocs&nbsp;: par exemple <span data-v="r10_log_h1"></span>&nbsp;points pour +1&nbsp;point de taux à un mois, soit <span data-v="cle_taux"></span>.</p>
+    <details class="plus" id="det-g2">
+      <summary>La réalité contre le modèle, mois par mois</summary>
+      <div class="plus-corps">
+        <div id="g2" class="zone-graphique" role="img" aria-label="Cours observé d’ICLN et cours attendu par le modèle à un mois, en dollars"></div>
+        <div class="legende" aria-hidden="true"><span><i class="cle-ligne" style="--c:#0E1A22"></i>ICLN observé</span><span><i class="cle-ligne" style="--c:#0072B2"></i>Modèle à un mois</span><span><i class="cle-zone" style="--c:#8A97A0"></i>Covid</span></div>
+        <p class="texte-carte">En <span data-v="reel_mois"></span>, ICLN cotait <span data-v="reel_obs"></span>&nbsp;$&nbsp;; le modèle attendait <span data-v="reel_mod"></span>&nbsp;$. Écart médian, hors Covid&nbsp;: <span data-v="ecart_med"></span>&nbsp;%.</p>
+      </div>
+    </details>
+    <details class="code" data-code="simulateur"><summary>Voir le code R&nbsp;: calcul des effets cumulés et de leurs intervalles</summary><pre><code></code></pre></details>
+  </div>
+</section>
+
+<!-- ===================================================== 6. FIABILITÉ -->
+<section id="fiabilite" class="section" aria-labelledby="titre-fiab">
+  <div class="page">
+    <div class="tete-section"><span class="num-grand">6</span><div><p class="eyebrow">Chapitre II · Mesurer</p><h2 id="titre-fiab">Fiabilité&nbsp;: peut-on croire ces chiffres&nbsp;?</h2></div></div>
+    <p class="en-clair"><b>En clair</b>Avant de croire les effets, on vérifie que le modèle est bien construit&nbsp;: ses erreurs doivent ressembler à du hasard. C’est le cas pour tous les tests. Le modèle sert à mesurer des effets, pas à prévoir le cours&nbsp;: il ne prévoit pas significativement mieux que «&nbsp;le cours ne bouge pas&nbsp;», ce qui est normal pour un prix de marché.</p>
+    <div class="deux deux-12">
+      <div class="carte carte-pad">
+        <div class="tete-ligne"><h3 class="h3-carte" id="o-titre-checks">Les contrôles</h3><span class="note-petite">validé = p &gt; 0,05</span></div>
+        <div id="o-checks"></div>
+      </div>
+      <div class="pile">
+        <div class="carte carte-pad">
+          <h3 class="h3-carte">Un changement vers <span data-v="rupt_annee"></span></h3>
+          <p class="texte-carte">Le test supF d’Andrews repère un changement probable des coefficients (p = <span data-v="rupt_p"></span>), en <span data-v="rupt_date"></span>. Depuis, ICLN est plus sensible au taux&nbsp;: un point coûte <span data-v="taux_apres"></span> en un mois, contre <span data-v="taux_avant"></span> (non significatif) avant. Le critère BIC de Bai et Perron, plus exigeant, <span data-v="rupt_bic_txt"></span>.</p>
+          <div id="o-frise" role="img" aria-label="Date probable du changement et son intervalle"></div>
+        </div>
+        <div class="carte carte-pad">
+          <h3 class="h3-carte">Prévoir les 12 derniers mois</h3>
+          <p class="texte-carte">Erreur moyenne de prévision, en $ par part (plus court = mieux)&nbsp;:</p>
+          <div class="barres-prev">
+            <span>Notre modèle</span><div><i id="o-bar-mod" style="background:#0072B2"></i></div><b><span data-v="rmse"></span>&nbsp;$</b>
+            <span>«&nbsp;Rien ne bouge&nbsp;»</span><div><i style="width:100%;background:#AEB6BA"></i></div><b><span data-v="rmse_rw"></span>&nbsp;$</b>
+          </div>
+          <p class="note-petite">Plus précis, mais l’écart n’est pas significatif (Diebold-Mariano, p = <span data-v="dm_p"></span>, <span data-v="n_prev"></span> prévisions de <span data-v="dm_debut"></span> à <span data-v="prev_fin"></span>).</p>
+        </div>
+      </div>
+    </div>
+    <details class="plus">
+      <summary>Tous les tests, avec leurs statistiques et leurs bornes</summary>
+      <div class="plus-corps">
+        <div class="tableau-defile"><table class="tableau tableau-tests" id="t-tests"><caption class="sr">Tests du modèle</caption><thead><tr><th scope="col">Test</th><th scope="col">Ce qu’il vérifie</th><th scope="col">Résultat</th><th scope="col">Verdict</th></tr></thead><tbody></tbody></table></div>
+        <ul class="liste-details" id="l-tests"></ul>
+      </div>
+    </details>
+    <details class="plus" data-si="mcbornes" hidden><summary>Étude Monte-Carlo du test aux bornes</summary><div class="plus-corps"><p class="texte-carte" id="p-mcbornes"></p></div></details>
+    <details class="code" data-code="fiabilite"><summary>Voir le code R&nbsp;: diagnostics et stabilité</summary><pre><code></code></pre></details>
+  </div>
+</section>
+
+<!-- ===================================================== 7. LES OUTILS : 7a SIMULATEUR -->
+<section id="simulateur" class="section section-alt" aria-labelledby="titre-sim">
+  <div class="page">
+    <div class="tete-section"><span class="num-grand">7</span><div><p class="eyebrow">Chapitre III · Appliquer</p><h2 id="titre-sim">Les outils&nbsp;: et si le pétrole ou les taux montaient demain&nbsp;?</h2></div></div>
+    <p class="en-clair"><b>En clair</b>Trois outils appliquent le modèle. Le simulateur donne l’effet moyen d’un choc de votre choix&nbsp;; le stress test chiffre la perte d’un portefeuille&nbsp;; le Monte-Carlo montre l’éventail des possibles. Aucun n’est une prévision du cours.</p>
+    <nav class="sous-onglets" aria-label="Les trois outils"><a href="#simulateur" class="actif">7a · Simulateur</a><a href="#stress">7b · Stress test</a><a href="#monte-carlo" data-si="montecarlo">7c · Monte-Carlo</a></nav>
+    <div class="sim">
+      <div class="sim-reglages carte">
+        <p class="etape-sim">1. Choisir un choc</p>
+        <div class="chocs-types" role="group" aria-label="Chocs types">
+          <button type="button" class="choc-type" data-reglage="0,1,0,1">Taux +1&nbsp;point</button>
+          <button type="button" class="choc-type" data-reglage="30,0,0,12">Pétrole +30&nbsp;%</button>
+          <button type="button" class="choc-type" data-reglage="0,0,-20,0">Nasdaq −20&nbsp;%</button>
+          <button type="button" class="choc-type" data-reglage="-30,1,-20,3">Récession + hausse des taux</button>
+          <button type="button" class="choc-type choc-zero" data-reglage="0,0,0,1">Remettre à zéro</button>
+        </div>
+        <p class="etape-sim">2. Ou le régler</p>
+        <div class="curseur" style="--c:#E69F00">
+          <div class="curseur-tete"><label for="r-petrole">Pétrole (WTI)</label><span class="valeur" id="v-petrole" aria-hidden="true"></span></div>
+          <div class="curseur-ligne"><input type="range" id="r-petrole" min="-50" max="100" step="5" value="0"><input type="number" class="saisie" id="n-petrole" min="-50" max="100" step="5" value="0" aria-label="Pétrole, saisie en %"></div>
+          <div class="bornes" aria-hidden="true"><span>−50&nbsp;%</span><span>+100&nbsp;%</span></div>
+        </div>
+        <div class="curseur" style="--c:#56B4E9">
+          <div class="curseur-tete"><label for="r-taux">Taux à 10&nbsp;ans</label><span class="valeur" id="v-taux" aria-hidden="true"></span></div>
+          <div class="curseur-ligne"><input type="range" id="r-taux" min="-3" max="3" step="0.25" value="1"><input type="number" class="saisie" id="n-taux" min="-3" max="3" step="0.25" value="1" aria-label="Taux, saisie en points"></div>
+          <div class="bornes" aria-hidden="true"><span>−3&nbsp;points</span><span>+3&nbsp;points</span></div>
+        </div>
+        <div class="curseur" style="--c:#009E73">
+          <div class="curseur-tete"><label for="r-nasdaq">Nasdaq</label><span class="valeur" id="v-nasdaq" aria-hidden="true"></span></div>
+          <div class="curseur-ligne"><input type="range" id="r-nasdaq" min="-40" max="40" step="5" value="0"><input type="number" class="saisie" id="n-nasdaq" min="-40" max="40" step="5" value="0" aria-label="Nasdaq, saisie en %"></div>
+          <div class="bornes" aria-hidden="true"><span>−40&nbsp;%</span><span>+40&nbsp;%</span></div>
+        </div>
+        <div class="curseur" style="--c:#0E1A22">
+          <div class="curseur-tete"><label for="r-horizon">Horizon</label><span class="valeur" id="v-horizon" aria-hidden="true"></span></div>
+          <div class="curseur-ligne"><input type="range" id="r-horizon" min="0" max="24" step="1" value="1"><input type="number" class="saisie" id="n-horizon" min="0" max="24" step="1" value="1" aria-label="Horizon, saisie en mois"></div>
+          <div class="bornes" aria-hidden="true"><span>le mois du choc</span><span>24&nbsp;mois</span></div>
+        </div>
+        <label class="montant" for="i-montant">Montant investi ($)
+          <input type="text" inputmode="numeric" id="i-montant" value="10 000 000" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="sim-resultat">
+        <div class="resultat-tete" id="resultat-tete">
+          <div class="resultat-haut"><p class="resultat-libelle" id="o-libelle">Effet sur ICLN</p><span class="etiquette">effet moyen du modèle · pas une prévision</span></div>
+          <div class="resultat-ligne">
+            <p class="resultat-chiffre" id="o-total"></p>
+            <p class="resultat-prix"><span id="o-prix"></span> <span class="unite">par part, contre <span data-v="p0"></span>&nbsp;$</span></p>
+          </div>
+          <div class="resultat-cases">
+            <div class="case"><p class="case-lib" id="o-gain-lib">Sur le montant investi</p><p class="case-val" id="o-gain"></p></div>
+            <div class="case" id="o-ic-phrase"><p class="case-lib">Intervalle à 95&nbsp;%</p><p class="case-val" id="o-ic"></p><p class="case-sous">soit <span id="o-icp"></span></p></div>
+          </div>
+          <p class="resultat-detail">Départ&nbsp;: <span data-v="p0"></span>&nbsp;$ (<span data-v="mois_fin"></span>), autres facteurs inchangés. En points de logarithme&nbsp;: <span id="o-log"></span>.</p>
+          <p class="sr" aria-live="polite" id="o-annonce"></p>
+        </div>
+        <div class="contributions carte" id="o-contrib" aria-label="Contribution de chaque facteur"></div>
+        <div id="o-messages" class="messages"></div>
+        <figure class="carte carte-pad graphique">
+          <figcaption class="h3-carte" id="titre-g4">Trajectoire sur 24&nbsp;mois</figcaption>
+          <p class="note-petite"><span id="g4-bande">Bande&nbsp;: intervalle à 95&nbsp;%.</span> Cliquez sur un mois pour changer l’horizon.</p>
+          <div id="g4" class="zone-graphique" role="img" aria-labelledby="titre-g4"></div>
+        </figure>
+        <p class="note">Chaque effet est celui d’un choc sur ce seul facteur, les autres restant constants (VIF maximal <span data-v="vif_max"></span>, sous 10). Sans relation de long terme, le simulateur n’affiche ni équilibre ni prévision&nbsp;: seulement les effets de court terme, cumulés mois par mois.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 7b. STRESS TEST -->
+<section id="stress" class="section section-alt section-suite" aria-labelledby="titre-stress">
+  <div class="page">
+    <p class="eyebrow">7b · Stress test</p>
+    <h3 id="titre-stress" class="h2-moyen">Combien perdrait un portefeuille si les taux montaient&nbsp;?</h3>
+    <p class="texte">On applique à ICLN des hausses durables du taux à 10&nbsp;ans, de plus en plus fortes. Le choc fait mal le premier mois, puis ICLN récupère&nbsp;: au bout de trois mois, l’effet ne se distingue plus de zéro (en gris).</p>
+    <label class="montant montant-stress" for="i-montant-stress">Montant du portefeuille ($)
+      <input type="text" inputmode="numeric" id="i-montant-stress" value="10 000 000" autocomplete="off">
+    </label>
+    <div class="carte tableau-defile">
+      <table class="tableau tableau-stress" id="t-stress-tab">
+        <caption class="sr">Effet sur ICLN d’une hausse durable du taux à 10 ans, par palier et par horizon, et perte sur le portefeuille à un mois</caption>
+        <thead><tr><th scope="col">Hausse du taux</th><th scope="col">Mois du choc</th><th scope="col" class="col-forte">1 mois (le creux)</th><th scope="col">3 mois</th><th scope="col">6 mois</th><th scope="col">12 mois</th><th scope="col" id="th-perte">Perte à 1 mois</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">De la Fed au taux à 10&nbsp;ans&nbsp;: de <span data-v="fed_debut"></span> à <span data-v="fed_fin"></span>, le taux de la Fed a monté de <span data-v="fed_hausse"></span>&nbsp;points et le taux à 10&nbsp;ans de <span data-v="dix_hausse"></span>&nbsp;points (ratio <span data-v="ratio"></span>). Un point de hausse de la Fed coûterait donc environ <span data-v="effet_fed"></span> à ICLN en un mois.</p>
+    <details class="code" data-code="stress"><summary>Voir le code R&nbsp;: le stress test</summary><pre><code></code></pre></details>
+  </div>
+</section>
+
+<!-- ===================================================== 7c. MONTE-CARLO -->
+<section id="monte-carlo" class="section section-alt section-suite" aria-labelledby="titre-mc" data-si="montecarlo">
+  <div class="page">
+    <p class="eyebrow">7c · Monte-Carlo</p>
+    <h3 id="titre-mc" class="h2-moyen">L’éventail des possibles, pas une prévision</h3>
+    <p class="texte">Le simulateur donne un effet moyen&nbsp;; la réalité est plus incertaine. On rejoue <span data-v="mc_n"></span> avenirs d’ICLN sur 24&nbsp;mois, en tirant au hasard des blocs de <span data-v="mc_bloc"></span>&nbsp;mois réels du passé (hors Covid) pour le pétrole, le taux et le Nasdaq, et des surprises parmi les erreurs passées du modèle. Le choc réglé dans le simulateur s’ajoute à chaque trajectoire.</p>
+    <div class="mc">
+      <figure class="carte carte-pad graphique">
+        <figcaption class="h3-carte" id="titre-g7">Cours simulés d’ICLN, en $ par part</figcaption>
+        <div class="legende" aria-hidden="true"><span><i class="cle-ligne" style="--c:#0E1A22"></i>Cours observé</span><span><i class="cle-ligne" style="--c:#0072B2"></i>Médiane simulée</span><span><i class="cle-zone" style="--c:#0072B2"></i>50&nbsp;% et 90&nbsp;% des simulations</span></div>
+        <div id="g7" class="zone-graphique" role="img" aria-labelledby="titre-g7"></div>
+      </figure>
+      <div class="carte mc-cartes">
+        <div class="mc-reglage" role="group" aria-label="Variations des autres facteurs">
+          <button type="button" class="seg" data-mc="historique" aria-pressed="true">Le marché bouge aussi</button>
+          <button type="button" class="seg" data-mc="fige" aria-pressed="false">Seul le choc bouge</button>
+        </div>
+        <p class="mc-choc">Choc appliqué&nbsp;: <strong id="mc-choc"></strong> · <a href="#simulateur">changer</a></p>
+        <dl class="mc-chiffres">
+          <div><dt>Cours médian après <span id="mc-h"></span></dt><dd id="mc-mediane"></dd></div>
+          <div><dt>9 simulations sur 10 entre</dt><dd id="mc-90"></dd></div>
+          <div><dt>Probabilité de finir sous le cours actuel</dt><dd id="mc-proba"></dd></div>
+          <div><dt><dfn class="terme" data-terme="var" tabindex="0">Valeur à risque</dfn> à 5&nbsp;% sur <span id="mc-montant"></span></dt><dd id="mc-var"></dd></div>
+        </dl>
+      </div>
+    </div>
+    <p class="note">Faute de relation de long terme, rien ne ramène ICLN vers un niveau donné&nbsp;: l’éventail ne fait que s’élargir. Les coefficients sont figés&nbsp;: leur propre incertitude n’est pas ajoutée. L’application R <code>R/app_monte_carlo.R</code> refait ces simulations en direct.</p>
+    <details class="code" data-code="montecarlo"><summary>Voir le code R&nbsp;: la simulation Monte-Carlo</summary><pre><code></code></pre></details>
+  </div>
+</section>
+
+<!-- ===================================================== 8. 2022 -->
+<section id="annee-2022" class="section" aria-labelledby="titre-2022">
+  <div class="page">
+    <div class="tete-section"><span class="num-grand">8</span><div><p class="eyebrow">Chapitre III · Appliquer</p><h2 id="titre-2022">2022, l’année des deux chocs&nbsp;: ce qu’ils expliquent, et ce qu’ils n’expliquent pas</h2></div></div>
+    <p class="en-clair"><b>En clair</b>En 2022, le pétrole et les taux montent en même temps&nbsp;: c’est exactement notre question. On donne au modèle les vrais mouvements des trois facteurs et il calcule le cours d’ICLN qui en découle. L’écart avec le vrai cours, c’est ce que ces facteurs n’expliquent pas&nbsp;: la crise énergétique après l’invasion de l’Ukraine et la loi climat américaine (Inflation Reduction Act).</p>
+    <div class="quatre chiffres-2022">
+      <div><span>Départ, décembre 2021</span><strong data-v="r22_depart_d"></strong></div>
+      <div class="bleu"><span>Expliqué par les 3 facteurs, déc. 2022</span><strong id="o-mod22"></strong></div>
+      <div><span>Vrai cours, décembre 2022</span><strong id="o-reel22"></strong></div>
+      <div><span>Variation réelle sur l’année</span><strong id="o-obs22"></strong></div>
+    </div>
+    <div class="deux deux-11">
+      <figure class="carte carte-pad graphique">
+        <figcaption class="h3-carte" id="titre-g5">Le vrai cours et le cours expliqué par les trois facteurs</figcaption>
+        <div class="legende" aria-hidden="true"><span><i class="cle-ligne" style="--c:#0E1A22"></i>Vrai cours</span><span><i class="cle-ligne" style="--c:#0072B2"></i>Expliqué par pétrole, taux et Nasdaq</span></div>
+        <div id="g5" class="zone-graphique" role="img" aria-labelledby="titre-g5"></div>
+      </figure>
+      <div class="carte carte-pad">
+        <h3 class="h3-carte" id="titre-g6">D’où vient la variation de l’année</h3>
+        <p class="note-petite">En points de logarithme, proches de points de %</p>
+        <div id="g6" class="zone-barres" role="img" aria-labelledby="titre-g6"></div>
+        <p class="texte-carte">La chute du Nasdaq pèse lourd (<span data-v="c_nasdaq"></span>&nbsp;points)&nbsp;; les deux chocs étudiés, presque rien sur l’année. Les surprises positives (<span data-v="c_surprise"></span>&nbsp;points), concentrées en mars et en août, compensent le reste.</p>
+      </div>
+    </div>
+    <details class="code" data-code="annee2022"><summary>Voir le code R&nbsp;: rejouer 2022</summary><pre><code></code></pre></details>
+  </div>
+</section>
+
+<!-- ===================================================== 9. LA RÉPONSE -->
+<section id="reponse" class="section section-sombre" aria-labelledby="titre-reponse">
+  <div class="page">
+    <div class="tete-section"><span class="num-grand num-clair">9</span><div><p class="eyebrow eyebrow-clair">Chapitre IV · Conclure</p><h2 id="titre-reponse">La réponse à la question</h2></div></div>
+    <p class="rappel-question">Dans quelle mesure les actions des énergies propres réagissent-elles aux chocs pétroliers et aux chocs de taux, une fois pris en compte le marché des valeurs technologiques&nbsp;?</p>
+    <div class="trois">
+      <article class="reponse-carte" style="--c:#E69F00"><span class="tag">Chocs pétroliers</span><span class="reponse-verdict">Oui, mais peu</span><span class="reponse-chiffre" data-v="cle_petrole"></span><span class="reponse-texte">en un an pour un pétrole +10&nbsp;%. Le signe attendu (substitution) est là, l’effet est significatif mais faible&nbsp;: ICLN n’est pas un pari contre le pétrole.</span></article>
+      <article class="reponse-carte" style="--c:#56B4E9"><span class="tag">Chocs de taux</span><span class="reponse-verdict">Oui, fort mais bref</span><span class="reponse-chiffre" data-v="cle_taux"></span><span class="reponse-texte">en un mois pour +1&nbsp;point, puis l’effet s’efface en trois mois. Un risque de court terme, plus fort depuis <span data-v="rupt_annee"></span>.</span></article>
+      <article class="reponse-carte" style="--c:#009E73"><span class="tag">Une fois la tech prise en compte</span><span class="reponse-verdict">Le Nasdaq reste le premier moteur</span><span class="reponse-chiffre" data-v="cle_nasdaq"></span><span class="reponse-texte">le mois même pour un Nasdaq +10&nbsp;%&nbsp;: ICLN se comporte d’abord comme une valeur technologique.</span></article>
+    </div>
+    <div class="deux deux-12">
+      <div class="encart-sombre"><h3>Et à long terme&nbsp;?</h3><p>Aucun lien durable&nbsp;: ni le pétrole ni les taux ne fixent un «&nbsp;juste prix&nbsp;» d’ICLN. Leurs effets passent en quelques mois.</p></div>
+      <div class="encart-sombre">
+        <h3>En pratique&nbsp;: couvrir 10&nbsp;M$ d’ICLN contre une hausse des taux</h3>
+        <div class="couv">
+          <div><span>Duration d’ICLN à 1&nbsp;mois</span><strong><span data-v="d1"></span>&nbsp;ans</strong></div>
+          <div><span>Obligation à 10&nbsp;ans au pair (<span data-v="r10_der"></span>&nbsp;%)</span><strong><span data-v="d_obl"></span>&nbsp;ans</strong></div>
+          <div><span>Obligations à vendre</span><strong class="vert">≈ <span data-v="couv"></span>&nbsp;M$</strong></div>
+        </div>
+        <p class="note-sombre"><span data-v="d1"></span> × 10&nbsp;M$ / <span data-v="d_obl"></span>. Valable un ou deux mois&nbsp;; le risque des valeurs technologiques reste. Calcul identique à celui du rapport (partie 7).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 10. COULISSES -->
+<section id="methode" class="section" aria-labelledby="titre-methode">
+  <div class="page">
+    <div class="tete-section"><span class="num-grand">10</span><div><p class="eyebrow">Chapitre IV · Conclure</p><h2 id="titre-methode">Coulisses&nbsp;: comment le projet est construit</h2></div></div>
+    <p class="en-clair"><b>En clair</b>Tout part d’un seul classeur Excel. Un script R refait toute l’étude et produit le rapport, ce site, le tableau de bord et la base SQL. Aucun résultat n’est tapé à la main&nbsp;: relancer le script redonne exactement les mêmes chiffres. Seule la composition d’ICLN vient d’ailleurs&nbsp;: du site d’iShares, relevé daté.</p>
+    <div class="chaine" aria-label="Chaîne de production du projet">
+      <div class="carte chaine-source"><b>Classeur Excel</b><code>data/base_projet.xlsx</code><span><span data-v="n_mois"></span>&nbsp;mois, sources, unités. Jamais modifié à la main.</span></div>
+      <div class="chaine-fleche" aria-hidden="true"></div>
+      <div class="chaine-moteur"><b>Script R</b><code>R/script_rapport.R</code><span>Stationnarité, ARDL, test aux bornes, bootstrap, stabilité, prévision, stress test, Monte-Carlo</span></div>
+      <div class="chaine-fleche" aria-hidden="true"></div>
+      <ul class="chaine-sorties">
+        <li class="carte"><b>Rapport</b><code>rapport/rapport.qmd</code><span>Quarto&nbsp;: PDF et version web</span></li>
+        <li class="carte"><b>Ce site</b><code>R/06_site.R</code><span>Netlify ou GitHub Pages</span></li>
+        <li class="carte"><b>Tableau de bord</b><code>dashboard/</code><span>Réapplique le modèle chaque mois</span></li>
+        <li class="carte"><b>Base SQL</b><code>sql/ · R/08_sql.R</code><span>PostgreSQL sous Linux, relue par R</span></li>
+        <li class="carte"><b>Applications Shiny</b><code>app.R · R/app_monte_carlo.R</code><span>Le site et le Monte-Carlo, en R</span></li>
+      </ul>
+    </div>
+
+    <h3 class="h2-moyen titre-sous">La base SQL sous Linux, en huit étapes</h3>
+    <p class="texte">Comme dans le cours&nbsp;: le classeur reste la source&nbsp;; la base sert à contrôler les données, à les interroger en SQL et à faire circuler données et résultats entre Linux et R.</p>
+    <ol class="sql-etapes">
+      <li class="carte"><span class="sql-ou r">R</span><b>Préparer</b><span>Écrire les fichiers CSV à charger</span><code>Rscript R/08_sql.R --exporter</code></li>
+      <li class="carte"><span class="sql-ou linux">Linux</span><b>Créer les tables</b><span>Types de colonnes, clé primaire sur le mois</span><code>CREATE TABLE base_projet (…)</code></li>
+      <li class="carte"><span class="sql-ou linux">Linux</span><b>Remplir</b><span>Copier le CSV dans la table</span><code>\copy base_projet FROM …</code></li>
+      <li class="carte"><span class="sql-ou linux">Linux</span><b>Contrôler</b><span>Ni doublon, ni valeur vide, ni mois manquant</span><code>SELECT COUNT(DISTINCT mois) …</code></li>
+      <li class="carte"><span class="sql-ou r">R</span><b>Lire</b><span>Se connecter et lire la table</span><code>dbConnect() · dbReadTable()</code></li>
+      <li class="carte"><span class="sql-ou r">R</span><b>Vérifier</b><span>Base = Excel&nbsp;; le modèle ré-estimé depuis la base donne les mêmes coefficients</span><code>lm() sur les données SQL</code></li>
+      <li class="carte"><span class="sql-ou r">R</span><b>Écrire</b><span>Effets cumulés, coefficients et Monte-Carlo dans la base</span><code>dbWriteTable()</code></li>
+      <li class="carte"><span class="sql-ou sql">SQL</span><b>Interroger</b><span>Variations pendant les chocs, corrélations, stress test</span><code>LAG() OVER · GROUP BY · CORR()</code></li>
+    </ol>
+    <p class="note">Étapes 2 à 4&nbsp;: <code>bash sql/charger_base.sh</code>&nbsp;; étapes 5 à 8&nbsp;: <code>source("R/08_sql.R")</code>. Détail et résultats&nbsp;: annexe A15 du rapport et <code>sql/LISEZMOI_SQL.md</code>.</p>
+    <details class="code code-sql" data-code="sql"><summary>Voir le code SQL&nbsp;: création, chargement, contrôle et une requête d’analyse</summary><pre><code></code></pre></details>
+
+    <div class="deux deux-13 bloc-haut">
+      <div class="carte carte-pad">
+        <h3 class="h3-carte">Lexique</h3>
+        <p class="note-petite">Ces mots sont soulignés en pointillés dans le site&nbsp;: leur définition s’affiche au survol.</p>
+        <dl class="lexique" id="o-lexique"></dl>
+      </div>
+      <div class="carte carte-pad">
+        <h3 class="h3-carte">Limites</h3>
+        <ul class="limites">
+          <li>Pas de lien durable&nbsp;: les effets ne valent que sur quelques mois, et le site ne prévoit aucun cours.</li>
+          <li>Effets moyens de <span data-v="debut"></span> à <span data-v="fin"></span>&nbsp;; l’effet du taux a changé vers <span data-v="rupt_annee"></span> (section 6).</li>
+          <li>ICLN a changé de contenu en 2021 (30 puis 100 valeurs)&nbsp;: la série mélange deux paniers.</li>
+          <li>Les <span data-v="n_covid"></span> mois Covid sont neutralisés, y compris la hausse des taux du début de 2021.</li>
+          <li>Moyennes mensuelles&nbsp;: les chocs de quelques jours sont lissés.</li>
+          <li>Variables omises&nbsp;: prix du carbone, politiques publiques.</li>
+        </ul>
+        <h3 class="h3-carte h3-sous">Sources</h3>
+        <p class="texte-carte">Yahoo Finance (ICLN, Nasdaq)&nbsp;; FRED, Banque fédérale de réserve de Saint-Louis (pétrole WTI, taux à 10&nbsp;ans)&nbsp;; iShares (composition d’ICLN)&nbsp;; Pesaran, Shin et Smith (2001). Calculs en R (packages ARDL, lmtest, strucchange…).</p>
+      </div>
+    </div>
+    <details class="plus">
+      <summary>Reproduire l’étude</summary>
+      <div class="plus-corps">
+        <ol class="reproduire">
+          <li>Ouvrir <code>clean-energy-ardl.Rproj</code> dans RStudio, puis <code>source("R/script_rapport.R", encoding = "UTF-8")</code>&nbsp;: le script relit la base, refait toute l’étude et écrit les fichiers lus par ce site.</li>
+          <li>Base PostgreSQL&nbsp;: <code>bash sql/charger_base.sh</code> sous Linux, puis <code>source("R/08_sql.R")</code> dans RStudio.</li>
+          <li><code>source("R/06_site.R", encoding = "UTF-8")</code> reconstruit ce site&nbsp;; <code>R/app_site.R</code> l’ouvre dans RStudio.</li>
+        </ol>
+      </div>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<footer class="pied">
+  <div class="page">
+    <ul class="pied-liens">
+      <li><a data-lien="rapport_pdf" href="#" target="_blank" rel="noopener">Rapport (PDF)</a></li>
+      <li><a data-lien="rapport_web" href="#" target="_blank" rel="noopener">Version web du rapport</a></li>
+      <li><a data-lien="depot" href="#" target="_blank" rel="noopener">Code et données sur GitHub</a></li>
+      <li><a data-lien="tableau_de_bord" href="#" target="_blank" rel="noopener">Tableau de bord mensuel</a></li>
+    </ul>
+    <p>Projet ARDL · M1 FRD · Université Catholique de Lille, 2026-2027<span data-si="auteurs"> · Réalisé par <span data-v="auteurs"></span></span> · Données jusqu’en <span data-v="mois_fin"></span>&nbsp;; page construite le <span data-v="date_construction"></span>.</p>
+    <p class="avertissement">Projet étudiant, pas un conseil en investissement.</p>
+  </div>
+</footer>
+
+<div class="infobulle" id="infobulle" role="tooltip" hidden></div>
+<!--SCRIPTS-->
+<script src="donnees.js"></script>
+<script src="assets/app.js"></script>
+<!--/SCRIPTS-->
+</body>
+</html>

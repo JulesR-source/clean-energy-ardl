@@ -1,0 +1,251 @@
+{
+ "source": "iShares (BlackRock), page du fonds ICLN et fichier des positions",
+ "url_page": "https://www.ishares.com/us/products/239738/icln",
+ "url_positions": "https://www.ishares.com/us/products/239738/ishares-global-clean-energy-etf/latest-holdings.csv",
+ "positions_au": "2026-11-23",
+ "repartition_au": "2026-11-25",
+ "releve_le": "2026-11-27",
+ "nb_lignes": 102,
+ "actif_net_dollars": 1743578323,
+ "lancement": "2008-06-24",
+ "indice": "S&P Global Clean Energy Transition Index (Net)",
+ "note": "Relevé sur le site d'iShares le 27 novembre 2026 : 15 premières lignes du fichier des positions (au 23 novembre 2026), répartitions par secteur (sous-industries GICS) et par pays affichées sur la page du fonds (au 25 novembre 2026). Activité : description courte ajoutée par le groupe. R/09_composition_icln.R refait ce fichier à partir du fichier des positions.",
+ "historique_indice": {
+  "url": "https://www.spglobal.com/spdji/en/documents/research/research-navigating-the-clean-energy-transition-market-dynamics-and-performance-insights.pdf",
+  "texte": "L’indice suivi a été lancé en 2007 avec 30 valeurs ; en 2021, S&P Dow Jones Indices a porté la cible à 100 valeurs et l’a ouvert aux pays émergents ; il s’appelle aujourd’hui S&P Global Clean Energy Transition Index."
+ },
+ "positions": [
+  {
+   "ticker": "FSLR",
+   "nom": "First Solar",
+   "pays": "États-Unis",
+   "secteur": "Technologies de l'information",
+   "activite": "Panneaux solaires",
+   "poids": 7.81
+  },
+  {
+   "ticker": "NXT",
+   "nom": "Nextpower (ex-Nextracker)",
+   "pays": "États-Unis",
+   "secteur": "Industrie",
+   "activite": "Équipements de centrales solaires",
+   "poids": 7.72
+  },
+  {
+   "ticker": "IBE",
+   "nom": "Iberdrola",
+   "pays": "Espagne",
+   "secteur": "Services aux collectivités",
+   "activite": "Électricien (éolien, réseaux)",
+   "poids": 7.64
+  },
+  {
+   "ticker": "600900",
+   "nom": "China Yangtze Power",
+   "pays": "Chine",
+   "secteur": "Services aux collectivités",
+   "activite": "Hydroélectricité",
+   "poids": 6.64
+  },
+  {
+   "ticker": "BE",
+   "nom": "Bloom Energy",
+   "pays": "États-Unis",
+   "secteur": "Industrie",
+   "activite": "Piles à combustible",
+   "poids": 5.54
+  },
+  {
+   "ticker": "AXIA3",
+   "nom": "Axia Energia",
+   "pays": "Brésil",
+   "secteur": "Services aux collectivités",
+   "activite": "Électricien",
+   "poids": 3.92
+  },
+  {
+   "ticker": "VWS",
+   "nom": "Vestas Wind Systems",
+   "pays": "Danemark",
+   "secteur": "Industrie",
+   "activite": "Éoliennes",
+   "poids": 3.26
+  },
+  {
+   "ticker": "ORA",
+   "nom": "Ormat Technologies",
+   "pays": "États-Unis",
+   "secteur": "Services aux collectivités",
+   "activite": "Géothermie",
+   "poids": 3.15
+  },
+  {
+   "ticker": "9502",
+   "nom": "Chubu Electric Power",
+   "pays": "Japon",
+   "secteur": "Services aux collectivités",
+   "activite": "Électricien",
+   "poids": 2.94
+  },
+  {
+   "ticker": "EDP",
+   "nom": "EDP Energias de Portugal",
+   "pays": "Portugal",
+   "secteur": "Services aux collectivités",
+   "activite": "Électricien",
+   "poids": 2.5
+  },
+  {
+   "ticker": "ENPH",
+   "nom": "Enphase Energy",
+   "pays": "États-Unis",
+   "secteur": "Technologies de l'information",
+   "activite": "Micro-onduleurs solaires",
+   "poids": 2.22
+  },
+  {
+   "ticker": "ENLT",
+   "nom": "Enlight Renewable Energy",
+   "pays": "Israël",
+   "secteur": "Services aux collectivités",
+   "activite": "Producteur d'énergies renouvelables",
+   "poids": 2.17
+  },
+  {
+   "ticker": "CWEN",
+   "nom": "Clearway Energy",
+   "pays": "États-Unis",
+   "secteur": "Services aux collectivités",
+   "activite": "Producteur d'énergies renouvelables",
+   "poids": 2.07
+  },
+  {
+   "ticker": "SUZLON",
+   "nom": "Suzlon Energy",
+   "pays": "Inde",
+   "secteur": "Industrie",
+   "activite": "Éoliennes",
+   "poids": 2.06
+  },
+  {
+   "ticker": "EQTL3",
+   "nom": "Equatorial",
+   "pays": "Brésil",
+   "secteur": "Services aux collectivités",
+   "activite": "Distribution d'électricité",
+   "poids": 2.04
+  }
+ ],
+ "secteurs": [
+  {
+   "libelle": "Production d'électricité renouvelable",
+   "poids": 29.86,
+   "groupe": "producteurs"
+  },
+  {
+   "libelle": "Électricité (services aux collectivités)",
+   "poids": 22.28,
+   "groupe": "producteurs"
+  },
+  {
+   "libelle": "Semi-conducteurs (solaire)",
+   "poids": 13.78,
+   "groupe": "equipement"
+  },
+  {
+   "libelle": "Équipements électriques lourds",
+   "poids": 13.71,
+   "groupe": "equipement"
+  },
+  {
+   "libelle": "Composants et équipements électriques",
+   "poids": 13.41,
+   "groupe": "equipement"
+  },
+  {
+   "libelle": "Équipements pour semi-conducteurs",
+   "poids": 3.95,
+   "groupe": "equipement"
+  },
+  {
+   "libelle": "Raffinage et transport de pétrole et gaz",
+   "poids": 1.48,
+   "groupe": "autre"
+  },
+  {
+   "libelle": "Liquidités et dérivés",
+   "poids": 0.47,
+   "groupe": "autre"
+  },
+  {
+   "libelle": "Construction et ingénierie",
+   "poids": 0.35,
+   "groupe": "autre"
+  },
+  {
+   "libelle": "Producteurs indépendants d'électricité",
+   "poids": 0.35,
+   "groupe": "producteurs"
+  },
+  {
+   "libelle": "Acier",
+   "poids": 0.21,
+   "groupe": "autre"
+  },
+  {
+   "libelle": "Machines industrielles",
+   "poids": 0.14,
+   "groupe": "autre"
+  }
+ ],
+ "pays": [
+  {
+   "pays": "États-Unis",
+   "poids": 33.38
+  },
+  {
+   "pays": "Chine",
+   "poids": 19.73
+  },
+  {
+   "pays": "Brésil",
+   "poids": 8.88
+  },
+  {
+   "pays": "Espagne",
+   "poids": 8.81
+  },
+  {
+   "pays": "Inde",
+   "poids": 5.84
+  },
+  {
+   "pays": "Danemark",
+   "poids": 4.79
+  },
+  {
+   "pays": "Israël",
+   "poids": 3.5
+  },
+  {
+   "pays": "Portugal",
+   "poids": 3.4
+  },
+  {
+   "pays": "Japon",
+   "poids": 2.94
+  },
+  {
+   "pays": "Allemagne",
+   "poids": 1.94
+  },
+  {
+   "pays": "Corée du Sud",
+   "poids": 1.37
+  },
+  {
+   "pays": "Autres",
+   "poids": 4.95
+  }
+ ]
+}

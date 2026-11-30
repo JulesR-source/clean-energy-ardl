@@ -1,0 +1,6 @@
+"controle","valeur","statut"
+"Relation de long terme (test aux bornes, modèle en niveau)","F = 2,39 (bornes 3,22 et 4,35)","absente"
+"Autocorrélation (Breusch-Godfrey, 12 retards)","p = 0,111","OK"
+"Normalité hors mois Covid (Jarque-Bera)","p = 0,833","OK"
+"Homoscédasticité hors mois Covid (Breusch-Pagan)","p = 0,105","OK"
+"Stabilité : effets à 12 mois dans la bande à 95 % du rapport","3 facteur(s) sur 3","OK"

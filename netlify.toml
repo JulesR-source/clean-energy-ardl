@@ -1,0 +1,20 @@
+# Netlify : publie le dossier docs/ tel quel (Netlify ne fait pas tourner R).
+# docs/ est construit sur votre ordinateur par R/07_publier.R, puis poussé sur
+# GitHub. Sur Netlify : Add new site > Import an existing project > ce dépôt ;
+# les réglages ci-dessous sont lus automatiquement.
+[build]
+  publish = "docs"
+  command = ""
+
+# L'adresse racine ouvre le site ; le rapport web reste à /rapport.html
+[[redirects]]
+  from = "/"
+  to = "/site/"
+  status = 302
+  force = true
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

@@ -1,0 +1,4 @@
+"methode","RMSE_dollars","MAE_dollars","MAPE_pct"
+"ARDL en différences (dynamique, conditionnelle)",2.04144402945146,1.70659874134438,8.90805151280563
+"ARDL en niveau (pour mémoire)",2.27335767547388,1.93784192172261,10.1342683534906
+"Marche aléatoire",2.64912129118442,2.11443839877231,10.8748363425214

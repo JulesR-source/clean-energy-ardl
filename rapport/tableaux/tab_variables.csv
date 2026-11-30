@@ -1,0 +1,6 @@
+"variable","definition","source","unite_niveau","transformation","signe_attendu","periode"
+"lclean","Log du cours ajusté moyen mensuel d'ICLN","Yahoo Finance (ICLN)","$ par part","log","Variable expliquée","2008-07 à 2026-10"
+"lwti","Log du prix moyen mensuel du WTI","FRED (MCOILWTICO)","$ par baril","log","+","2008-07 à 2026-10"
+"r10","Rendement moyen mensuel du Trésor à 10 ans","FRED (GS10)","% par an","aucune","−","2008-07 à 2026-10"
+"lnasdaq","Log du Nasdaq Composite moyen mensuel","Yahoo Finance (^IXIC)","points","log","+","2008-07 à 2026-10"
+"c2020m03_l … c2021m06_l","Indicatrices des 16 mois Covid (mars 2020 à juin 2021)","Construites dans R","0 ou 1","aucune","Neutralisent","2008-07 à 2026-10"

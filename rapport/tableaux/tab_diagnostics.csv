@@ -1,0 +1,7 @@
+"test","h0","statistique","p_value","valide"
+"Breusch-Godfrey (12)","pas d'autocorrélation",18.6569663684115,0.0971500105348898,TRUE
+"Jarque-Bera","résidus normaux (hors mois Covid)",0.635028871456955,0.727956172120817,TRUE
+"Shapiro-Wilk","résidus normaux (hors mois Covid)",0.9897176099076,0.162443756280099,TRUE
+"Breusch-Pagan","homoscédasticité (hors mois Covid)",20.1595550865306,0.125190738444878,TRUE
+"ARCH-LM (12)","pas d'effet ARCH (hors mois Covid)",4.64382176516721,0.968830854411232,TRUE
+"RESET (2 et 3)","forme linéaire correcte",1.53449064464677,0.218326045342398,TRUE

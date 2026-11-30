@@ -1,0 +1,12 @@
+/* Version web du rapport : texte en noir, mise en forme sobre (comme le PDF) */
+body, h1, h2, h3, h4, .title, .subtitle { color: #000; }
+a, a:visited { color: #000; text-decoration: underline; text-underline-offset: 2px; }
+.encadre { border: 1px solid #000; padding: .6em 1em; margin: 1em 0; }
+.resume { border-top: 1px solid #000; border-bottom: 1px solid #000; padding: .6em 1.2em; margin: 1em 0; }
+.encadre > p:first-child strong { font-size: .95em; }
+.note-tableau { font-size: .85em; margin-top: -.6em; margin-bottom: 1.2em; }
+.retour { font-size: .85em; margin: -.3em 0 1em; }
+#TOC a, .sidebar a { color: #000; }
+
+/* Code en noir, sans coloration syntaxique */
+code, pre, pre code, pre code span, div.sourceCode, code span { color: #000 !important; font-weight: normal !important; font-style: normal !important; }

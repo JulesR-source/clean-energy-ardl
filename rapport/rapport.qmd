@@ -1,0 +1,1367 @@
+---
+title: "Les actions des énergies propres face aux chocs pétroliers et aux chocs de taux"
+subtitle: "Une analyse ARDL de l'indice S&P Global Clean Energy (2008-2026)"
+author:
+  - Jules Richez
+  - Farès Bentrari
+  - Zakaria Dona-Erie
+# Informations de mise en page (en-tête des pages, note *)
+rubrique: "Article de recherche"
+revue-nom: "Projet ARDL"
+revue-detail: "Économétrie des séries temporelles · M1 FRD · Université Catholique de Lille"
+titre-court: "Les énergies propres face aux chocs pétroliers et de taux"
+pied: "Projet ARDL · Économétrie des séries temporelles · M1 FRD · 2026"
+correspondance: "Étudiants du M1 FRD, Université Catholique de Lille. Rapport d'économétrie des séries temporelles remis le 1er décembre 2026."
+lang: fr
+format:
+  typst:                     # le PDF à rendre (mise en page dans mise-en-page/)
+    template-partials:
+      - mise-en-page/typst-template.typ
+      - mise-en-page/typst-show.typ
+      - mise-en-page/page.typ
+    font-paths: [mise-en-page/polices]
+    section-numbering: "1.1"
+    papersize: a4
+  html:                      # la version web (GitHub Pages)
+    number-sections: true
+    toc: true
+    toc-title: "Sommaire"
+    css: mise-en-page/web.css
+    format-links:            # lien vers le PDF dans la marge de la version web
+      - format: typst
+        text: "Version PDF (format revue)"
+        icon: file-pdf
+language:
+  title-block-author-plural: "Auteurs"
+  title-block-author-single: "Auteur"
+crossref:
+  fig-title: Figure
+  tbl-title: Tableau
+  fig-prefix: figure
+  tbl-prefix: tableau
+filters:
+  - mise-en-page/encadres.lua
+  - mise-en-page/typo-fr.lua
+execute:
+  echo: false        # le code est masqué dans le corps du rapport
+  warning: false
+  message: false
+---
+
+```{r setup}
+#| include: false
+# Le rapport s'exécute depuis la racine du projet (là où sont R/ et data/).
+knitr::opts_knit$set(root.dir = normalizePath(".."))
+```
+
+```{r calculs}
+#| include: false
+# Recalcule tout à partir du script de référence (les calculs longs sont
+# relus depuis les fichiers .rds : la compilation reste rapide).
+source("R/script_rapport.R", encoding = "UTF-8")
+
+# --- Liens vers les autres supports (dépôt, version web, site, tableau de bord) ---
+# Dépôts : tant qu'un lien vaut NA, la phrase qui le cite n'apparaît pas
+# (partie 3, annexe A7 et références) ; dès qu'il est rempli, elle apparaît.
+LIEN_DEPOT  <- NA  # dépôt GitHub, ex. "https://github.com/compte/clean-energy-ardl"
+LIEN_GITLAB <- NA  # dépôt GitLab, ex. "https://gitlab.com/compte/clean-energy-ardl"
+LIEN_WEB    <- NA  # version web du rapport, ex. "https://compte.github.io/clean-energy-ardl/"
+# depots_() : « sur GitHub (lien) et sur GitLab (lien) », selon les liens remplis
+depots_ <- function() {
+  d <- c(if (!is.na(LIEN_DEPOT)) paste0("sur GitHub (<", LIEN_DEPOT, ">)"),
+         if (!is.na(LIEN_GITLAB)) paste0("sur GitLab (<", LIEN_GITLAB, ">)"))
+  if (length(d) == 0) "" else paste(d, collapse = " et ")
+}
+# Site et tableau de bord : adresses publiques (Netlify ou GitHub Pages, voir
+# R/07_publier.R), par ex. "https://compte.github.io/clean-energy-ardl/site/".
+# Tant qu'un lien vaut NA, le texte reste sans lien ; le QR code de
+# l'annexe A11 apparaît dès que LIEN_SITE est rempli.
+LIEN_SITE  <- NA  # site et simulateur de chocs (annexe A11)
+LIEN_TDB   <- NA  # tableau de bord mensuel (annexe A6)
+DATE_EN_LIGNE <- "2026-11-23"   # mise en ligne du tableau de bord
+DATE_SITE  <- "2026-11-27"      # mise en ligne de la version finale du site
+lien_ <- function(url, texte) if (is.na(url)) texte else
+  paste0("[", texte, "](", url, ")")
+url_ <- function(url) if (is.na(url)) "" else paste0("<", url, ">")
+
+# Mise en forme française des nombres : 1 234,5
+fmt <- function(x, d = 1) sub("^-", "−", formatC(x, format = "f", digits = d,
+                                  big.mark = "\u202f", decimal.mark = ","))
+ord_ <- function(o) paste0("ARDL(", paste(o, collapse = ",\u00a0"), ")")   # ordre ARDL insécable
+sgn <- function(x, d = 1) ifelse(round(x, d) > 0, paste0("+", fmt(x, d)), fmt(x, d))
+mois_fr <- function(x) {                          # "2022-06" -> "juin 2022"
+  noms <- c("janvier", "février", "mars", "avril", "mai", "juin", "juillet",
+            "août", "septembre", "octobre", "novembre", "décembre")
+  a <- substr(x, 1, 4); m <- as.integer(substr(x, 6, 7))
+  paste(noms[m], a)
+}
+D_ <- tab_desc; rownames(D_) <- c("clean", "nasdaq", "wti", "r10")
+# tab_() : tableau compact (une colonne du PDF, ou la page en HTML)
+tab_ <- function(x, align = NULL) knitr::kable(x, align = align, row.names = FALSE)
+liste_fr <- function(x) if (length(x) <= 1) x else
+  paste(paste(x[-length(x)], collapse = ", "), "et", x[length(x)])
+nb_fr <- function(n) c("aucun", "un", "deux", "trois", "quatre", "cinq", "six",
+                       "sept", "huit", "neuf", "dix")[n + 1]
+
+# Outils de Farès : p-values et phrases construites à partir des résultats
+pv <- function(p) ifelse(p < 0.001, "< 0,001", formatC(p, format = "f", digits = 3, decimal.mark = ","))
+pv2 <- function(p) ifelse(p < 0.01, "< 0,01", formatC(p, format = "f", digits = 2, decimal.mark = ","))
+p_txt <- function(p) ifelse(p < 0.001, "p < 0,001", paste("p =", pv(p)))
+noms_series <- c(lclean = "ICLN", lwti = "pétrole", r10 = "taux à 10 ans", lnasdaq = "Nasdaq")
+ordres <- setNames(tab_stationnarite$ordre, noms_series[tab_stationnarite$variable])
+spec_c  <- tab_spec[1, ]; spec_l <- tab_spec[2, ]
+tests_c <- c(`autocorrélation (Breusch-Godfrey` = spec_c$BG_p,
+             `normalité (Jarque-Bera` = spec_c$JB_p,
+             `homoscédasticité (Breusch-Pagan` = spec_c$BP_p, `forme linéaire (RESET` = spec_c$RESET_p)
+echecs_c <- tests_c[tests_c < 0.05]
+txt_echecs_c <- liste_fr(paste0(names(echecs_c), ", ", p_txt(echecs_c), ")"))
+long_ok <- all(c(spec_l$BG_p, spec_l$JB_p, spec_l$BP_p, spec_l$RESET_p) > 0.05)
+k_ <- function(x) match(x, format(mois, "%Y-%m"))          # rang d'un mois "AAAA-MM"
+icln_pic21 <- dfull$clean[k_("2021-01")]
+baisse_21  <- 100 * (dfull$clean[k_("2021-03")] / icln_pic21 - 1)
+r10_j21 <- dfull$r10[k_("2021-01")]; r10_m21 <- dfull$r10[k_("2021-03")]
+lib_verdict <- c(non = "pas de relation de long terme", indécis = "indécis",
+                 oui = "relation de long terme")
+verdicts_rob <- vapply(rob, function(v) v$cointegration, "")[-1]   # sans la référence
+n_indec <- sum(verdicts_rob == "indécis"); n_oui <- sum(verdicts_rob == "oui")
+noms_rob <- c(reference = "Référence", BIC = "BIC", covid_court = "Covid court",
+              ACWI = "ACWI", PBW = "PBW", niveau = "En niveau",
+              autre_periode = "Autre période", cas2 = "Cas 2", cours = "Réglage du cours")
+noms_rob_txt <- c(reference = "référence", BIC = "BIC", covid_court = "Covid court",
+                  ACWI = "ACWI", PBW = "PBW", niveau = "en niveau",
+                  autre_periode = "autre période", cas2 = "cas 2", cours = "réglage du cours")
+ordre_txt <- function(o) gsub(",", ",\u00a0", o)          # "(2,1,3,3)" -> "(2, 1, 3, 3)"
+
+# Modèle en différences (Farès, section 6 bis du script)
+cd_ <- tab_coef_d; rownames(cd_) <- cd_$terme
+co  <- function(t) cd_[t, "estimation"]
+etoiles <- function(p) ifelse(p < 0.001, "***", ifelse(p < 0.01, "**", ifelse(p < 0.05, "*", "")))
+terme_d <- function(v, l) if (l == 0) v else paste0("L(", v, ", ", l, ")")
+cel_d <- function(v, l) { t <- terme_d(v, l)
+  if (t %in% cd_$terme) paste0(fmt(co(t), 3), etoiles(cd_[t, "p_value"])) else "" }
+dec_ret <- function(q) if (q == 0) "du mois seulement" else if (q == 1)
+  "du mois et du mois précédent" else paste0("du mois et des ", nb_fr(q), " mois précédents")
+meme_ordre_bic <- identical(as.integer(ordre_d), as.integer(sel_d_bic$best_order))
+te_ <- tab_effets_d
+eff <- function(v, h) te_[te_$facteur == v & te_$h == h, ]
+sw_avec_zeros <- shapiro.test(as.numeric(residuals(m)))$p.value
+# Stabilité et prévision du modèle en différences (section 8 du script)
+tp_ <- function(per, e) tab_periodes[tab_periodes$effet == e, ][per, ]   # 1 avant, 2 après
+ic_d <- ic_delta(m_d); rownames(ic_d) <- ic_d$effet
+rupture_ <- bp_d$supF_p < 0.05
+n_sig_taux <- sum(fen_d$taux_1_haut < 0)
+ecart08 <- 100 * (exp(df_est$lclean[1] - LT[1]) - 1)
+
+# --- Outils de Zakaria (parties 1, 6.2 et 7 ; objets de la section 7.5) ---
+st_ <- function(s, h, col = "effet_pct") stress[stress$palier_points == s & stress$h == h, col]
+D1 <- -st_(1, 1)                       # perte exacte (%) à un mois pour +1 point
+r22 <- rejouer_2022; ctb <- r22$contributions_points
+k22_ <- which(format(mois_d, "%Y") == "2022")
+sur22 <- setNames(dec_d$surprise[k22_], format(mois_d[k22_], "%m"))
+var22 <- function(v) 100 * (dfull[[v]][k_("2022-12")] / dfull[[v]][k_("2021-12")] - 1)
+dr22 <- dfull$r10[k_("2022-12")] - dfull$r10[k_("2021-12")]
+obs22 <- 100 * (tail(r22$reel_dollars, 1) / r22$depart_dollars - 1)
+cst <- co("(Intercept)")
+gam <- sum(cd_$estimation[grepl("^L\\(dlclean", cd_$terme)])
+derive_an <- 100 * (exp(12 * cst / (1 - gam)) - 1)       # dérive à facteurs inchangés, % par an
+r10_der <- tail(dfull$r10, 1)                             # dernier taux à 10 ans (%)
+D_obl <- (1 - (1 + r10_der / 100)^-10) / (r10_der / 100)  # duration modifiée, obligation à 10 ans au pair
+couv <- 10 * D1 / D_obl                                   # M$ d'obligations à vendre pour 10 M$
+eff_fed <- 100 * (exp(transmission$ratio * eff("dr10", 1)$effet_pct / 100) - 1)
+icln_j20 <- dfull$clean[k_("2020-01")]
+k21_ <- which(format(mois, "%Y-%m") >= "2021-02")
+icln_min21 <- min(dfull$clean[k21_]); mois_min21 <- format(mois[k21_][which.min(dfull$clean[k21_])], "%Y-%m")
+k23_ <- which(format(mois, "%Y") %in% c("2022", "2023"))
+r10_max23 <- max(dfull$r10[k23_]); mois_r10_max <- format(mois[k23_][which.max(dfull$r10[k23_])], "%Y-%m")
+k22m_ <- k_("2022-01"):k_("2022-12")
+wti22_max <- max(dfull$wti[k22m_]); wti22_mois <- format(mois[k22m_][which.max(dfull$wti[k22m_])], "%Y-%m")
+date_fr <- function(d) { x <- as.Date(substr(d, 1, 10))
+  paste(as.integer(format(x, "%d")), sub(" [0-9]+$", "", mois_fr(format(x, "%Y-%m"))), format(x, "%Y")) }
+
+# --- Figures du corps, au format de la revue : sans titre (la légende du
+# rapport le donne), à la largeur d'une colonne (8,6 cm) ou de la page.
+version_revue <- function(g, nom, largeur = 8.6, hauteur = 6, taille = 7.5) {
+  g <- g + ggplot2::labs(title = NULL, subtitle = NULL, caption = NULL) +
+    ggplot2::theme(text = ggplot2::element_text(size = taille),
+                   legend.position = "bottom", legend.box = "vertical",
+                   legend.margin = ggplot2::margin(0, 0, 0, 0),
+                   legend.box.spacing = grid::unit(2, "pt"),
+                   legend.spacing.y = grid::unit(0, "pt"),
+                   legend.key.height = grid::unit(7, "pt"),
+                   plot.margin = ggplot2::margin(2, 4, 2, 2))
+  ggplot2::ggsave(file.path("rapport/figures", paste0(nom, ".png")), g, width = largeur,
+                  height = hauteur, units = "cm", dpi = 300, bg = "white")
+}
+version_revue(fig_series, "revue_series", largeur = 17.4, hauteur = 8.2, taille = 8.5)
+version_revue(fig_stat + ggplot2::guides(colour = ggplot2::guide_legend(nrow = 1, order = 1),
+                                         fill = ggplot2::guide_legend(nrow = 1, order = 2)),
+              "revue_stationnarite", hauteur = 6.6)
+version_revue(graph_irf(bd_d) + ggplot2::scale_x_continuous(breaks = c(0, 1, 3, 6, 12, 24)),
+              "revue_effets", hauteur = 7)
+version_revue(fig_realite, "revue_realite", hauteur = 5.4)
+version_revue(g22, "revue_2022", hauteur = 5)
+
+# Schéma des canaux de transmission (introduction)
+sch <- data.frame(y = c(3, 2, 1),
+  facteur = c("Hausse du\npétrole", "Hausse du taux\nà 10 ans", "Hausse du\nNasdaq"),
+  canal = c("substitution : le fossile plus cher",
+            "coût du capital et actualisation",
+            "valeurs de croissance (Nasdaq)"),
+  signe = c("+", "\u2212", "+"),
+  coul = unname(COULEURS[c("petrole", "taux", "nasdaq")]))
+schema <- ggplot2::ggplot(sch) +
+  ggplot2::annotate("rect", xmin = 3.02, xmax = 3.98, ymin = 0.55, ymax = 3.45,
+                    fill = "#1b6b45") +
+  ggplot2::annotate("text", x = 3.5, y = 2, label = "Actions\ndes énergies\npropres\n(ICLN)",
+                    colour = "white", fontface = "bold", size = 2.5, lineheight = 0.95) +
+  ggplot2::geom_segment(ggplot2::aes(x = 0.98, xend = 3.0, y = y, yend = y), colour = sch$coul,
+    linewidth = 0.8, arrow = grid::arrow(length = grid::unit(2, "mm"), type = "closed")) +
+  ggplot2::geom_label(ggplot2::aes(x = 0.5, y = y, label = facteur), fill = sch$coul,
+    colour = "white", fontface = "bold", size = 2.4, lineheight = 0.9, label.size = 0,
+    label.padding = grid::unit(3.5, "pt")) +
+  ggplot2::geom_text(ggplot2::aes(x = 1.83, y = y + 0.27, label = canal), size = 2.15,
+    colour = "grey20") +
+  ggplot2::geom_point(ggplot2::aes(x = 2.76, y = y), shape = 21, size = 4.6, fill = "white",
+    colour = sch$coul, stroke = 0.9) +
+  ggplot2::geom_text(ggplot2::aes(x = 2.76, y = y, label = signe), colour = sch$coul,
+    fontface = "bold", size = 3.2) +
+  ggplot2::annotate("text", x = 2.97, y = 3.42, hjust = 1, label = "signe attendu", size = 1.9,
+                    colour = "grey35", fontface = "italic") +
+  ggplot2::coord_cartesian(xlim = c(0.02, 4.0), ylim = c(0.5, 3.52), expand = FALSE) +
+  ggplot2::theme_void()
+ggplot2::ggsave("rapport/figures/revue_canaux.png", schema, width = 8.6, height = 4.6,
+                units = "cm", dpi = 300, bg = "white")
+```
+
+```{=typst}
+// Figures du corps : en haut ou en bas de colonne, pour que le texte ne
+// laisse pas de trou ; la figure des séries occupe toute la largeur de la page.
+#show figure.where(kind: "quarto-float-fig"): set figure(placement: auto)
+#show <fig-series>: set figure(placement: top, scope: "parent")
+// Résumé et sommaire cliquable : sur toute la largeur de la page 1.
+#place(top, float: true, scope: "parent", clearance: 1.1em)[
+```
+
+::: {.resume}
+`#titre-encadre("Résumé")#h(0.6em)`{=typst}`<strong>Résumé.</strong>`{=html} Les actions des énergies propres ont été multipliées par `r fmt(icln_pic21 / icln_j20, 1)` en un an, de janvier 2020 à janvier 2021, puis ont reculé pendant la remontée des taux d'intérêt. Nous mesurons leur sensibilité aux chocs pétroliers et aux chocs de taux avec un modèle ARDL estimé sur `r N_OBS` mois (`r mois_fr(DEBUT_TXT)` à `r mois_fr(FIN_TXT)`) : l'indice S&P Global Clean Energy, suivi par l'ETF ICLN, est expliqué par le pétrole WTI, le taux du Trésor américain à 10 ans et le Nasdaq. Le test aux bornes de Pesaran, Shin et Smith (2001) ne trouve pas de relation de long terme (F = `r fmt(b_f[["stat"]], 2)`, sous la borne de `r fmt(b_f[["I0"]], 2)`) : nous interprétons donc un modèle en différences, qui mesure les effets de court terme. ICLN suit d'abord le Nasdaq : `r sgn(eff("dlnasdaq", 0)$effet_pct)` % le mois même pour +10 %. Une hausse de 1 point du taux à 10 ans lui coûte `r fmt(D1)` % en un mois, comme une obligation de duration `r fmt(D1, 0)` ans, mais l'effet n'est plus significatif au-delà d'un mois. Le pétrole a un effet positif et modeste : `r sgn(eff("dlwti", 12)$effet_pct)` % au bout d'un an pour +10 %. Pour un gérant, le risque de taux d'ICLN est donc un risque de court terme, qui se couvre sur un ou deux mois.
+
+`#titre-encadre("Mots-clés")#h(0.6em)`{=typst}`<strong>Mots-clés :</strong>`{=html} ARDL · test aux bornes · énergies propres · ICLN · chocs pétroliers · chocs de taux · duration `#h(1fr)#box[#titre-encadre("Codes JEL")#h(0.6em)C22, E43, G12, Q42]`{=typst}`<br><strong>Codes JEL :</strong> C22, E43, G12, Q42`{=html}
+:::
+
+```{=typst}
+#v(0.25em)
+#sommaire-cliquable()
+]
+```
+
+# Introduction {#sec-intro}
+
+
+::: {.encadre titre="Résultats clés"}
+1. **Pas de relation de long terme.** Le test aux bornes ne la trouve pas (F = `r fmt(b_f[["stat"]], 2)` < `r fmt(b_f[["I0"]], 2)`) : seuls les effets de court terme sont interprétés.
+2. **Le Nasdaq d'abord.** +10 % de Nasdaq : `r sgn(eff("dlnasdaq", 0)$effet_pct)` % sur ICLN le mois même (`r sgn(en_dollars(eff("dlnasdaq", 0)$effet_pct), 2)` $ par part).
+3. **Un choc de taux violent mais bref.** +1 point de taux à 10 ans : `r fmt(-D1)` % en un mois (`r fmt(st_(1, 1, "effet_dollars"), 2)` $ par part), comme une obligation de duration `r fmt(D1, 0)` ans ; au-delà d'un mois, l'effet n'est plus significatif.
+4. **Le pétrole, un rôle secondaire.** +10 % de pétrole : `r sgn(eff("dlwti", 12)$effet_pct)` % au bout d'un an (`r sgn(en_dollars(eff("dlwti", 12)$effet_pct), 2)` $ par part).
+:::
+
+**Une question d'actualité.** Les marchés financiers financent la transition énergétique : les entreprises du solaire, de l'éolien ou de l'hydrogène y lèvent les capitaux dont elles ont besoin. Leurs actions ont connu des montagnes russes. Le cours de l'ETF iShares Global Clean Energy (ICLN) a été multiplié par `r fmt(icln_pic21 / icln_j20, 1)` entre janvier 2020 (`r fmt(icln_j20, 2)` $) et janvier 2021 (`r fmt(icln_pic21, 2)` $), porté par les plans de relance et des taux proches de zéro. Il est retombé à `r fmt(icln_min21, 2)` $ en `r mois_fr(mois_min21)`, pendant que le taux à 10 ans américain passait de `r fmt(r10_j21, 2)` % (janvier 2021) à `r fmt(r10_max23, 2)` % (`r mois_fr(mois_r10_max)`). Le pétrole, lui, a connu trois chocs majeurs : 2008, 2014-2016 et 2022.
+
+**Trois canaux.** La @fig-canaux résume les mécanismes étudiés. Un pétrole cher rend les renouvelables plus compétitifs : c'est le canal de la substitution, de signe attendu positif. Un parc solaire ou éolien coûte surtout à construire et presque rien à exploiter : son coût dépend du taux auquel il est financé (Schmidt et al., 2019). De plus, une action de croissance tire sa valeur de profits lointains, que la hausse des taux déprécie fortement : comme une obligation longue, elle a une « duration » élevée (cours d'introduction aux marchés financiers, chapitre 4). Signe attendu : négatif. Enfin, beaucoup de ces entreprises sont des valeurs technologiques : le Nasdaq contrôle ce troisième canal.
+
+![Les trois canaux étudiés et le signe attendu de leur effet sur ICLN.](figures/revue_canaux.png){#fig-canaux width=100%}
+
+**Question de recherche.** Dans quelle mesure les actions des énergies propres réagissent-elles aux chocs pétroliers et aux chocs de taux, une fois pris en compte le marché des valeurs technologiques ?
+
+**Pourquoi l'ARDL.** Nous y répondons avec un modèle autorégressif à retards échelonnés (ARDL), estimé sur des données mensuelles de `r mois_fr(DEBUT_TXT)` à `r mois_fr(FIN_TXT)`. Ce modèle a deux atouts : il accepte un mélange de séries stationnaires et non stationnaires, et son test aux bornes (Pesaran et al., 2001) dit s'il existe une relation de long terme entre l'indice et ses facteurs. La partie 2 situe notre travail dans la littérature ; les parties 3 et 4 présentent les données et leurs propriétés ; la partie 5 estime le modèle et applique le test ; la partie 6 traduit les résultats en dollars ; la conclusion en tire une implication pour un gérant.
+
+# Revue de littérature {#sec-litt}
+
+
+**Les valeurs technologiques avant le pétrole.** Henriques et Sadorsky (2008), article de référence de ce travail, relient dans un modèle VAR les actions d'énergies alternatives, les actions technologiques, le pétrole et les taux d'intérêt : les valeurs technologiques et le pétrole aident à prévoir les énergies alternatives, mais un choc technologique pèse davantage qu'un choc pétrolier. Kumar et al. (2012) le confirment sur trois indices d'énergies propres et ne trouvent aucun effet du prix du carbone. Sadorsky (2012) montre que ces actions sont plus corrélées aux valeurs technologiques qu'au pétrole : couvrir 1 $ d'actions vertes ne demande en moyenne qu'environ 20 cents de contrats à terme sur le pétrole. Selon Managi et Okimoto (2013), depuis fin 2007, le marché traite les énergies propres comme des valeurs technologiques, avec un lien positif au pétrole (@tbl-litt).
+
+| Étude | Méthode | Résultat principal |
+|:-------------|:----------|:-----------------|
+| Henriques et Sadorsky (2008) | VAR | la technologie pèse plus que le pétrole |
+| Kumar et al. (2012) | VAR | pétrole et technologie comptent, pas le carbone |
+| Sadorsky (2012) | GARCH multivarié | plus corrélées à la technologie qu'au pétrole |
+| Managi et Okimoto (2013) | VAR à régimes | lien positif au pétrole depuis fin 2007 |
+| Bondia et al. (2016) | cointégration avec ruptures | court terme : technologie, pétrole et taux |
+| Lee et Baek (2018) | NARDL | effet du pétrole positif mais passager |
+| Kocaarslan et Soytas (2019) | NARDL | effets asymétriques du pétrole |
+| Kyritsis et Serletis (2019) | VAR-GARCH | aucun effet de l'incertitude pétrolière |
+| **Ce travail** | **ARDL, test aux bornes** | **court terme seulement ; taux : effet bref** |
+
+: Ce que disent les études sur les actions des énergies propres {#tbl-litt}
+
+**Long terme, ruptures et asymétries.** Les relations de long terme sont fragiles. Bondia et al. (2016) n'en trouvent une qu'en autorisant deux ruptures structurelles ; à court terme, les énergies propres réagissent aux valeurs technologiques, au pétrole et aux taux, mais aucune causalité de long terme ne va vers elles. Les études en ARDL non linéaire (NARDL) montrent que l'effet du pétrole dépend de son sens : positif mais passager pour Lee et Baek (2018), sur données mensuelles ; asymétrique pour Kocaarslan et Soytas (2019), qui contrôlent aussi par les taux et la technologie, au point qu'un modèle linéaire peut induire en erreur. Kyritsis et Serletis (2019), eux, ne trouvent aucun effet de l'incertitude sur le prix du pétrole, et des réponses symétriques.
+
+**Le canal des taux.** Les renouvelables sont intensifs en capital : selon Schmidt et al. (2019), un retour des taux à leur niveau d'avant la crise de 2008 renchérirait de 11 % l'électricité solaire et de 25 % l'éolien terrestre en Allemagne, bien plus que l'électricité d'origine fossile. Enfin, Pástor et al. (2022) montrent que la forte performance des actions vertes dans les années 2010 vient surtout de la hausse inattendue des préoccupations climatiques, et non d'un rendement attendu plus élevé.
+
+**Notre contribution.** Nous prolongeons ces travaux sur trois points : une période récente (2008-2026), qui couvre le choc pétrolier de 2022 et la remontée des taux de 2022-2023 ; un produit investissable, l'ETF ICLN, avec des résultats traduits en dollars par part ; une approche ARDL avec test aux bornes, qui accepte des séries stationnaires et non stationnaires et neutralise la période Covid par des indicatrices.
+
+# Données {#sec-donnees}
+
+
+**Variables et sources.** La variable expliquée est l'indice S&P Global Clean Energy, mesuré par le cours **ajusté** (dividendes et divisions d'actions compris) de l'ETF iShares Global Clean Energy (ICLN). Un ETF est un fonds coté qui réplique un indice : ICLN, lancé le 24 juin 2008, détient les actions de son indice, pondérées par leur capitalisation (iShares, 2026) ; la méthodologie de l'indice a été élargie le 19 avril 2021. Les trois facteurs sont le prix du pétrole WTI, le rendement du Trésor américain à 10 ans et le Nasdaq Composite, qui représente les valeurs technologiques (@tbl-variables).
+
+```{r}
+#| label: tbl-variables
+#| tbl-cap: "Variables du modèle"
+tab_(data.frame(
+  Série = c("ICLN (cours ajusté)", "Pétrole WTI", "Taux à 10 ans", "Nasdaq Composite",
+            "16 indicatrices Covid"),
+  Source = c("Yahoo Finance", "FRED (MCOILWTICO)", "FRED (GS10)", "Yahoo (^IXIC)", "construites"),
+  `Unité (modèle)` = c("$ par part (log)", "$ par baril (log)", "% par an", "points (log)", "0 ou 1"),
+  `Signe attendu` = c("expliquée", "+", "−", "+", ""), check.names = FALSE),
+  align = "lllc")
+```
+
+**Fréquence, période et transformations.** Les séries de FRED sont des moyennes mensuelles de données quotidiennes : nous prenons aussi la moyenne mensuelle des cours d'ICLN et du Nasdaq, pour agréger toutes les séries de la même façon. La base va de `r mois_fr(DEBUT_TXT)`, premier mois complet d'ICLN, à `r mois_fr(FIN_TXT)` : **`r N_OBS` observations**, bien au-delà du minimum de 60. Les données ont été téléchargées le `r date_fr(date_telechargement)` avec le package quantmod. ICLN, le pétrole et le Nasdaq sont passés en logarithme : un coefficient entre deux logarithmes se lit comme une élasticité (+1 % de facteur, $\beta$ % d'ICLN). Le taux reste en points de pourcentage. Tous les résultats sont retraduits en % et en dollars par part d'ICLN.
+
+**Période Covid.** Supprimer des mois casserait la continuité de la série et fausserait les retards. Chaque mois de mars 2020 à juin 2021 reçoit donc sa propre indicatrice (16 au total, choix justifié en partie 5) : c'est mettre ce mois entre parenthèses, il reste dans la série mais ne pèse plus sur l'estimation. Ces mois sont grisés sur les figures et ne sont jamais interprétés.
+
+![Les quatre séries du modèle, en niveau (moyennes mensuelles). Zones colorées : chocs pétroliers (2008, 2014-2016, 2022) et chocs de taux (2013, 2022-2023) ; zone grise : Covid, neutralisé. Sources : Yahoo Finance, FRED ; calculs propres.](figures/revue_series.png){#fig-series width=100%}
+
+**Ce que montrent les séries.** La @fig-series présente les séries dans leur unité réelle. ICLN culmine deux fois, à l'été 2008 et en janvier 2021, et chute après chacun de ces sommets ; le Nasdaq monte presque sans interruption ; le taux à 10 ans passe d'un creux de `r fmt(D_["r10", "minimum"], 2)` % (`r mois_fr(D_["r10", "mois_min"])`) à `r fmt(D_["r10", "maximum"], 2)` % (`r mois_fr(D_["r10", "mois_max"])`). Sur la période, ICLN a évolué entre `r fmt(D_["clean", "minimum"], 2)` $ (`r mois_fr(D_["clean", "mois_min"])`) et `r fmt(D_["clean", "maximum"], 2)` $ (`r mois_fr(D_["clean", "mois_max"])`) ; sa plus forte baisse d'un sommet au creux suivant atteint `r fmt(D_["clean", "max_drawdown_pct"])` %. Sa volatilité annualisée (`r fmt(D_["clean", "vol_annualisee_pct"])` %) est `r ifelse(D_["clean", "vol_annualisee_pct"] > D_["nasdaq", "vol_annualisee_pct"], "supérieure", "inférieure")` à celle du Nasdaq (`r fmt(D_["nasdaq", "vol_annualisee_pct"])` %), pour un rendement de `r fmt(D_["clean", "rdt_annualise_pct"])` % par an, contre `r sgn(D_["nasdaq", "rdt_annualise_pct"])` % pour le Nasdaq (statistiques détaillées en [annexe A1](#sec-a1)[]{#t-a1}).
+
+**Reproductibilité.** La base complète (niveaux, logarithmes, indicatrices, sources et unités) est jointe au rapport dans un classeur Excel (`base_projet.xlsx`). Le script R complet est en [annexe A7](#sec-a7)[]{#t-a7}`r if (nzchar(depots_())) paste0(" ; le script, les données et ce rapport sont aussi déposés ", depots_()) else ""`. Un tableau de bord, prêt à réappliquer le modèle chaque mois, et un site interactif sont en ligne ([annexes A6](#sec-a6)[]{#t-a6} et [A11](#sec-a11)[]{#t-a11b}). Les données sont aussi rangées dans une base PostgreSQL, sous Linux : elles y sont contrôlées et interrogées en SQL, puis relues par R, qui en ré-estime le modèle à l'identique ([annexe A15](#sec-a15)[]{#t-a15}).
+
+# Analyse préliminaire des séries {#sec-prelim}
+
+
+**Pourquoi tester la stationnarité.** Une série stationnaire ressemble à un chien attaché à un piquet : il bouge, mais tourne toujours autour du même point ; une série non stationnaire est un chien sans attache. Le test aux bornes exige que chaque série soit stationnaire, I(0), ou le devienne après une différence première, I(1) : si une série était I(2), les valeurs critiques de Pesaran et al. (2001) ne seraient plus valables. Nous appliquons trois tests (@tbl-stationnarite) : ADF et Phillips-Perron, dont l'hypothèse nulle est la racine unitaire, et KPSS, dont l'hypothèse nulle est la stationnarité. Une série est jugée stationnaire quand ADF et PP rejettent à 5 % et que KPSS ne rejette pas.
+
+```{r}
+#| label: tbl-stationnarite
+#| tbl-cap: "Tests de racine unitaire : p-values ADF / PP / KPSS et ordre d'intégration"
+ts_ <- tab_stationnarite
+pb_ <- function(p, kpss = FALSE) ifelse(p <= 0.0100001, "≤ 0,01", ifelse(kpss & p >= 0.0999999,
+  "≥ 0,10", formatC(p, format = "f", digits = 2, decimal.mark = ",")))
+trio_ <- function(a, b, c) paste(pb_(a), pb_(b), pb_(c, TRUE), sep = " / ")
+tab_(data.frame(
+  Série = c("ICLN (log)", "WTI (log)", "Taux à 10 ans", "Nasdaq (log)"),
+  `En niveau` = trio_(ts_$adf_p_niveau, ts_$pp_p_niveau, ts_$kpss_p_niveau),
+  `En différence` = trio_(ts_$adf_p_diff, ts_$pp_p_diff, ts_$kpss_p_diff),
+  Ordre = sub("I\\(0\\) autour d'une tendance", "I(0) + tendance", ts_$ordre),
+  check.names = FALSE), align = "lccl")
+```
+
+::: {.note-tableau}
+En niveau : tests avec constante et tendance. Les p-values de `tseries` sont bornées à 0,01 (et à 0,10 pour KPSS). Tests : Dickey et Fuller (1979) ; Phillips et Perron (1988) ; Kwiatkowski et al. (1992). Sorties détaillées en [annexe A8](#sec-a8)[]{#t-a8}.
+:::
+
+**Lecture.** `r paste0(names(ordres), " : ", sub("I\\(0\\) autour d'une tendance", "stationnaire autour d'une tendance", ordres), collapse = " ; ")`. `r if (any(tab_stationnarite$ordre == "à examiner")) "Une série reste à examiner : une racine unitaire supplémentaire (I(2)) ne peut pas être exclue, ce qui limite la portée du test aux bornes." else "Aucune série n'est I(2) : la condition d'application de l'ARDL est respectée."` La nuance entre les deux cas compte (Nelson et Plosser, 1982) : une série stationnaire **autour d'une tendance** le redevient quand on retire sa tendance, alors qu'une série à **racine unitaire** doit être différenciée. Le Nasdaq monte régulièrement et ses écarts à la tendance se résorbent ; ICLN, au contraire, dérive : sa moyenne mobile suit ses grands mouvements et sa variance mobile s'envole lors des chocs (@fig-stationnarite). Le test aux bornes accepte ce mélange de séries I(0) et I(1). Limite : les ruptures de 2008 et de 2020 peuvent biaiser ADF vers la non-stationnarité.
+
+![ICLN (log) : série, moyenne mobile et variance mobile sur 12 mois. Une série stationnaire oscillerait autour d'une moyenne stable, avec une variance stable. Calculs propres.](figures/revue_stationnarite.png){#fig-stationnarite width=100%}
+
+**Choix de la variable dépendante.** ICLN est la variable expliquée : la question est de savoir si les énergies propres réagissent au pétrole et aux taux, et non l'inverse. Le pétrole, les taux et le Nasdaq dépendent de forces bien plus larges que ce secteur, ce qui justifie de les traiter comme des variables explicatives.
+
+# Spécification et estimation du modèle ARDL {#sec-specif}
+
+
+::: {.encadre titre="L'ARDL expliqué, sur le fil de l'exemple du cours"}
+Un modèle ARDL explique une variable par **ses valeurs passées** et par **les valeurs présentes et passées** d'autres variables. Dans l'exemple du cours, le log du S&P 500 Consumer Staples est expliqué par la consommation réelle, le sentiment des consommateurs et le chômage. Nous suivons les mêmes étapes :
+
+1. vérifier qu'aucune série n'est I(2) (partie 4) ;
+2. choisir les retards avec `auto_ardl()` et l'AIC (au plus 3 retards dans le cours, `r MAX_ORDER` ici) ;
+3. tester une relation de long terme avec `bounds_f_test()` (cas 2 dans le cours, cas 3 ici) ;
+4. s'il y en a une, lire les effets de long terme (`multipliers()`) et la vitesse de retour à l'équilibre (`recm()`) ; sinon, estimer le modèle sur les variations mensuelles et n'interpréter que le court terme.
+
+Analogie (Murray, 1994) : un ivrogne et son chien errent chacun au hasard, mais ne s'éloignent jamais beaucoup l'un de l'autre, comme s'ils étaient reliés par une laisse. Le test aux bornes cherche une telle laisse entre l'indice et ses facteurs. `r if (verdict_coint != "oui") "Ici, il n'en trouve pas." else "Ici, il en trouve une."`
+:::
+
+**Spécification.** Le modèle est estimé par les moindres carrés ordinaires :
+$$\begin{aligned}\ln \text{ICLN}_t = {} & c + \sum_{i=1}^{p}\gamma_i \ln \text{ICLN}_{t-i} \\ & + \sum_{j=1}^{3}\sum_{l=0}^{q_j}\beta_{j,l}\,x_{j,t-l} + \sum_k \delta_k D_{k,t} + \varepsilon_t,\end{aligned}$$
+où $x_j$ regroupe le log du pétrole, le taux et le log du Nasdaq, et $D_k$ les indicatrices Covid. Nous retenons le cas 3 de Pesaran et al. (constante libre, pas de tendance) : il autorise une dérive des séries, comme la hausse régulière du Nasdaq, sans tendance dans la relation de long terme. Le cas 2 du cours, où la constante est rangée dans la relation de long terme, sert de contrôle.
+
+**Choix des retards.** `auto_ardl()` essaie tous les ordres jusqu'à `r MAX_ORDER` retards. L'AIC, méthode du cours, retient `r ord_(ordre)` ; le BIC, plus sévère, `r ord_(sel_bic$best_order)` ([annexe A8](#sec-a8)[]{#t-a8c}). L'AIC est un costume sur mesure : assez ajusté pour bien tomber, sans craquer au moindre mouvement. Il garde ici davantage de retards et limite le risque d'autocorrélation des résidus, principal danger d'un modèle mensuel.
+
+**Indicatrices Covid.** Avec dix indicatrices (mars à décembre 2020), le modèle échoue à `r nb_fr(length(echecs_c))` diagnostics : `r txt_echecs_c` ([annexe A8](#sec-a8)[]{#t-a8b}). L'économie explique cet échec : l'euphorie des énergies propres, portée par les plans de relance et des taux proches de zéro, culmine en janvier 2021 (`r fmt(icln_pic21, 2)` $, plus haut niveau d'ICLN depuis l'été 2008), puis se dégonfle au printemps. Nous étendons donc les indicatrices à juin 2021, soit `r length(cov_est)` mois : `r if (long_ok) "le modèle passe alors tous les diagnostics" else "le modèle ne passe pas pour autant tous les diagnostics"`. Limite : ces mois contiennent aussi la baisse d'ICLN de janvier à mars 2021 (`r fmt(baisse_21, 0)` %), pendant que le taux à 10 ans passait de `r fmt(r10_j21, 2)` % à `r fmt(r10_m21, 2)` % : un épisode de hausse des taux est retiré de l'estimation. La fenêtre de dix mois reste dans le tableau de robustesse ([annexe A2](#sec-a2)[]{#t-a2}) : elle aussi conclut à l'absence de relation de long terme (F = `r fmt(spec_c$F, 2)`).
+
+**Période d'estimation.** La relation doit reposer sur au moins 60 observations et être stable. La période complète (`r nobs(m)` observations utilisées) passe le test RESET de forme linéaire et les tests de stabilité CUSUM et CUSUMSQ : nous la gardons. Réestimé à partir de six dates de début ([annexe A9](#sec-a9)[]{#t-a9}), le modèle conclut `r if (all(tab_scan$cointegration == "non")) "toujours à l'absence de relation de long terme" else "à des résultats différents selon la date de début"`, et raccourcir la période `r if (tab_scan$RESET_p[nrow(tab_scan)] < 0.05) "dégrade le test RESET" else "ne dégrade pas le test RESET"`. Toutes les périodes essayées sont rapportées, pour ne pas choisir celle qui donne le résultat souhaité.
+
+**Test aux bornes.** C'est un examen à deux barres. L'hypothèse nulle est l'absence de relation de long terme : si la statistique F dépasse la barre haute (borne I(1)), la relation est admise ; sous la barre basse (borne I(0)), elle est rejetée ; entre les deux, le test est indécis. Les tests F et t de Pesaran et al. (2001) sont conçus pour un mélange de séries I(0) et I(1), sans qu'il faille d'abord classer chaque série. Le test de Johansen (1991) ne s'y prête pas aussi bien : une série stationnaire, comme le Nasdaq, y compte pour une relation de cointégration de plus, qui ne traduit que sa propre stationnarité. Au seuil de 5 %, F = `r fmt(b_f[["stat"]], 2)`, sous la barre basse de `r fmt(b_f[["I0"]], 2)` : le test `r switch(verdict_coint, non = "ne rejette pas l'absence de relation de long terme", indécis = "est indécis", oui = "conclut à une relation de long terme")`, et le test t conclut de même (@tbl-bornes). Le cas 2 du cours donne : `r lib_verdict[[verdict_cas2]]` (F = `r fmt(b_f_cas2[["stat"]], 2)`), comme le réglage complet du cours (cas 2 et au plus 3 retards, ARDL`r ordre_txt(rob$cours$ordre)` : `r lib_verdict[[rob$cours$cointegration]]`). `r if (n_oui == 0 && verdict_coint != "oui") "Aucun réglage ne conclut à une relation de long terme." else ""`
+
+```{r}
+#| label: tbl-bornes
+#| tbl-cap: "Test aux bornes de Pesaran, Shin et Smith (2001), seuil de 5 %"
+tab_(data.frame(
+  Test = c("F, cas 3 (retenu)", "t, cas 3", "F, cas 2 (cours)"),
+  Statistique = fmt(c(b_f[["stat"]], b_t[["stat"]], b_f_cas2[["stat"]]), 2),
+  `Borne I(0)` = fmt(c(b_f[["I0"]], b_t[["I0"]], b_f_cas2[["I0"]]), 2),
+  `Borne I(1)` = fmt(c(b_f[["I1"]], b_t[["I1"]], b_f_cas2[["I1"]]), 2),
+  Verdict = unname(c(non = "non", indécis = "indécis", oui = "oui")[c(verdict_coint, verdict_coint_t, verdict_cas2)]),
+  check.names = FALSE), align = "lrrrl")
+```
+
+::: {.note-tableau}
+La colonne Verdict répond à la question : existe-t-il une relation de long terme ? Pour le test t, la statistique est négative : elle doit être plus négative que la borne I(1) pour conclure à une relation.
+:::
+
+**Conséquence.** `r if (verdict_coint != "oui") "Sans relation de long terme établie, la méthode est claire : les coefficients de long terme, la vitesse de retour à l'équilibre et la duration de long terme ne sont pas interprétés (ils figurent, à titre descriptif, en " else "La relation de long terme est établie : ses coefficients s'interprètent en partie 6 (détail en "`[annexe A4](#sec-a4)[]{#t-a4}). `r if (verdict_coint != "oui") "Nous estimons donc le modèle sur les variations mensuelles, qui mesure les effets de court terme (partie 6)." else ""`
+
+```{r}
+#| include: false
+# Puissance ajustée pour une demi-vie donnée (annexe A12)
+pu_ <- function(h) with(mc_res$puissance, puiss_ajustee[demi_vie == as.character(h)])
+```
+
+**Le test a-t-il assez de puissance ?** Les bornes de Pesaran et al. sont des valeurs asymptotiques. Nous avons donc rejoué `r format(mc_res$N0, big.mark = " ")` fois l'histoire d'ICLN sans relation de long terme, avec la dynamique de court terme du modèle, les facteurs observés et les mois Covid neutralisés ([annexe A12](#sec-a12)[]{#t-a12}). Au seuil de 5 %, le test rejette alors à tort dans `r fmt(100 * mc_res$niveau_reel)` % des cas (± `r fmt(100 * mc_res$marge[["rejet_I1"]])` `r if (100 * mc_res$marge[["rejet_I1"]] < 2) "point" else "points"`) ; la valeur critique simulée est de `r fmt(mc_res$cv_sim_5, 2)`, et la p-value empirique de notre F vaut `r fmt(mc_res$p_emp, 2)`. Le test détecte une relation de demi-vie de 12 mois dans `r fmt(100 * pu_(12), 0)` % des cas, de 24 mois dans `r fmt(100 * pu_(24), 0)` % et de 48 mois dans `r fmt(100 * pu_(48), 0)` % : `r if (pu_(24) >= 0.8) "notre F écarte donc une relation de long terme dont la demi-vie serait de deux ans ou moins, mais pas une relation plus lente" else if (pu_(12) >= 0.8) "notre F écarte donc une relation rapide (demi-vie d'un an ou moins), mais pas une relation plus lente" else "un F faible peut donc venir d'un simple manque de puissance"`.
+
+
+
+# Résultats et interprétation {#sec-resultats}
+
+## Le modèle en différences : les effets de court terme {#sec-diff}
+
+
+**Le modèle.** Il explique la variation mensuelle du log d'ICLN, proche de son rendement du mois, par ses variations passées et par les variations présentes et passées des trois facteurs :
+$$\begin{aligned}\Delta \ln \text{ICLN}_t = {} & c + \sum_{i=1}^{p}\gamma_i\,\Delta \ln \text{ICLN}_{t-i} \\ & + \sum_{j=1}^{3}\sum_{l=0}^{q_j}\beta_{j,l}\,\Delta x_{j,t-l} + \sum_k \delta_k D_{k,t} + \varepsilon_t.\end{aligned}$$
+Il garde la période, les `r length(cov_d)` indicatrices Covid et la méthode de choix des retards du modèle en niveau. `r if (meme_ordre_bic) "L'AIC et le BIC retiennent le même ordre" else paste0("L'AIC retient l'ordre suivant (BIC : ", ord_(sel_d_bic$best_order), ")")`, `r ord_(ordre_d)` : ICLN dépend de ses `r nb_fr(ordre_d[1])` variations passées, du pétrole `r dec_ret(ordre_d[2])`, du taux `r dec_ret(ordre_d[3])` et du Nasdaq `r dec_ret(ordre_d[4])` (@tbl-coef-d). Le modèle en niveau cherchait une laisse entre l'indice et ses facteurs ; celui-ci mesure comment l'indice réagit, mois après mois, quand un facteur bouge.
+
+```{r}
+#| label: tbl-coef-d
+#| tbl-cap: "Modèle en différences : coefficients estimés"
+L_ <- 0:max(ordre_d)
+lignes_d <- list(c("ICLN (passé)", "dlclean"), c("Pétrole", "dlwti"),
+                 c("Taux à 10 ans", "dr10"), c("Nasdaq", "dlnasdaq"))
+tab_c <- do.call(rbind, lapply(lignes_d, function(l)
+  c(l[1], sapply(L_, function(r) if (l[2] == "dlclean" && r == 0) "" else cel_d(l[2], r)))))
+colnames(tab_c) <- c("Variation de", ifelse(L_ == 0, "mois t", paste0("t−", L_)))
+tab_(as.data.frame(tab_c, check.names = FALSE), align = c("l", rep("r", length(L_))))
+```
+
+::: {.note-tableau}
+Étoiles : significatif à 5 % (\*), 1 % (\*\*) et 0,1 % (\*\*\*). Constante : `r fmt(co("(Intercept)"), 4)` ; `r length(cov_d)` indicatrices Covid ; R² = `r fmt(r2_d, 2)` ; `r nobs(m_d)` observations. Sortie complète de R en [annexe A9](#sec-a9)[]{#t-a9b}.
+:::
+
+**Lecture des coefficients.** Le modèle explique `r fmt(100 * r2_d, 0)` % de la variance de la variation mensuelle d'ICLN. Le Nasdaq domine : une hausse de 1 % du Nasdaq s'accompagne d'une hausse de `r fmt(co("dlnasdaq"), 2)` % d'ICLN le même mois, dont `r fmt(-co("L(dlnasdaq, 1)"), 2)` point disparaît le mois suivant. Le pétrole a un effet positif le mois même : +1 % de pétrole, `r sgn(co("dlwti"), 2)` % d'ICLN. Le taux a un effet négatif le mois même (`r fmt(co("dr10"), 3)` par point, soit `r fmt(100 * co("dr10"), 1)` % pour +1 point), qui s'inverse deux mois plus tard (`r sgn(co("L(dr10, 2)"), 3)`). Enfin, ICLN prolonge en partie sa variation passée (`r fmt(co("L(dlclean, 1)"), 2)` au premier retard), en partie à cause des moyennes mensuelles : une hausse survenue en fin de mois relève mécaniquement la moyenne du mois suivant (Working, 1960).
+
+**Validité.** Le @tbl-diag donne les diagnostics des deux modèles : celui du test aux bornes (en niveau) et celui de l'interprétation (en différences). `r if (all(tab_diag$valide) && all(tab_diag_d$valide)) "Tous les tests sont validés au seuil de 5 % : pas d'autocorrélation, résidus normaux et homoscédastiques, pas d'effet ARCH, forme linéaire correcte." else "Au moins un test rejette au seuil de 5 % (p-value inférieure à 0,05) : voir le tableau."` La normalité et l'homoscédasticité (Breusch-Pagan, ARCH) sont testées hors des `r length(cov_d)` mois Covid, dont les résidus valent zéro par construction (avec ces zéros, Shapiro-Wilk rejetait à tort : p = `r pv(sw_avec_zeros)`). `r if (cu$verdict_cusum == "OK" && cu$verdict_cusumsq == "OK" && cu_d$verdict_cusum == "OK" && cu_d$verdict_cusumsq == "OK") "CUSUM et CUSUMSQ restent dans leurs bornes" else "CUSUM ou CUSUMSQ sort de ses bornes pour au moins un modèle : la stabilité n'est pas établie partout"` (figures en [annexe A4](#sec-a4)[]{#t-a4b} et [annexe A10](#sec-a10)[]{#t-a10b})`r if (rupture_) ", mais ces tests détectent mal un changement des coefficients (voir la robustesse, plus bas)" else ""`. Enfin, le VIF maximal des facteurs vaut `r fmt(max(unlist(vif_facteurs_d)), 2)` : `r if (type_modele == "explicatif") "bien en dessous de 10, le modèle est explicatif, et ses coefficients se lisent un par un, toutes choses égales par ailleurs" else "au-dessus de 10 pour au moins un facteur, le modèle est prévisionnel"`.
+
+```{r}
+#| label: tbl-diag
+#| tbl-cap: "Diagnostics des deux modèles : p-values (test validé si p > 0,05)"
+p2_ <- function(t, i) paste(pv2(t$p_value[i]), collapse = " ; ")
+cus_ <- function(v) ifelse(v == "OK", "stables", "instables")
+cus2_ <- function(c) if (c$verdict_cusum == "OK" && c$verdict_cusumsq == "OK")
+  "dans les bornes" else paste(cus_(c$verdict_cusum), cus_(c$verdict_cusumsq), sep = " ; ")
+tab_(data.frame(
+  Test = c("Autocorrélation : BG (12)", "Normalité hors Covid : JB ; SW",
+           "Homoscédasticité hors Covid : BP ; ARCH (12)", "Forme linéaire : RESET",
+           "Stabilité : CUSUM, CUSUMSQ"),
+  `En niveau` = c(p2_(tab_diag, 1), p2_(tab_diag, 2:3), p2_(tab_diag, 4:5),
+                  p2_(tab_diag, 6), cus2_(cu)),
+  `En différences` = c(p2_(tab_diag_d, 1), p2_(tab_diag_d, 2:3), p2_(tab_diag_d, 4:5),
+                       p2_(tab_diag_d, 6), cus2_(cu_d)),
+  check.names = FALSE), align = "lrr")
+```
+
+::: {.note-tableau}
+Tests de Breusch (1978) et Godfrey (1978), Jarque et Bera (1987), Shapiro et Wilk (1965), Breusch et Pagan (1979), Engle (1982), Ramsey (1969), Brown et al. (1975). Breusch-Godfrey remplace Durbin-Watson, non valable quand le modèle contient un retard de la variable expliquée. Sorties des fonctions `check_*()` du package performance en [annexe A9](#sec-a9)[]{#t-a9c}.
+:::
+
+**Effets cumulés.** Les coefficients se combinent au fil des mois. La @fig-effets et le @tbl-effets donnent l'effet cumulé de chaque choc sur ICLN, h mois après une hausse durable du facteur (+10 % de pétrole ou de Nasdaq, +1 point de taux). L'intervalle à 95 % vient d'un bootstrap (Efron, 1979) : on rejoue `r length(tirages_d)` fois l'histoire en tirant au hasard les surprises passées, comme on relance des dés ([annexe A10](#sec-a10)[]{#t-a10}). Un intervalle qui ne contient pas zéro signale un effet significatif. Les effets du pétrole et du Nasdaq sont significatifs et se stabilisent en trois mois environ : `r sgn(eff("dlwti", 12)$effet_pct)` % et `r sgn(eff("dlnasdaq", 12)$effet_pct)` % à 12 mois. L'effet du taux est significatif le mois du choc (`r fmt(eff("dr10", 0)$effet_pct)` %) et le mois suivant (`r fmt(eff("dr10", 1)$effet_pct)` %) ; au-delà, il n'est plus significatif : son intervalle contient zéro dès deux mois (@fig-effets).^[Les effets sont mesurés en points de logarithme, très proches de pourcentages pour de petites variations. Le stress test (@tbl-stress) donne les variations exactes : +1 point de taux coûte `r fmt(-eff("dr10", 1)$effet_pct)` points de logarithme en un mois, soit `r fmt(-D1)` %.] Un simulateur interactif applique ces effets à n'importe quel choc ([annexe A11](#sec-a11)[]{#t-a11}).
+
+```{r}
+#| label: tbl-effets
+#| tbl-cap: "Effets cumulés sur ICLN (%) et intervalles bootstrap à 95 %"
+H_ <- c(0, 1, 3, 6, 12)
+cel_e <- function(v, h) { b <- eff(v, h)
+  paste0(fmt(b$effet_pct, 1), " `#linebreak();`{=typst}[", fmt(b$bas_pct, 1), " ; ", fmt(b$haut_pct, 1), "]") }
+tab_(data.frame(
+  Mois = H_,
+  `Pétrole +10 %` = sapply(H_, cel_e, v = "dlwti"),
+  `Taux +1 point` = sapply(H_, cel_e, v = "dr10"),
+  `Nasdaq +10 %` = sapply(H_, cel_e, v = "dlnasdaq"), check.names = FALSE),
+  align = "cccc")
+```
+
+![Effets cumulés sur ICLN d'une hausse durable de chaque facteur, en %, avec la bande bootstrap à 95 %. Calculs propres.](figures/revue_effets.png){#fig-effets width=100%}
+
+**La réalité contre le modèle.** La @fig-realite compare, en dollars, le cours observé d'ICLN à la valeur ajustée à un mois du modèle : chaque mois, le modèle part du cours du mois précédent et lui ajoute la variation qu'il explique. La courbe suit donc le cours de près ; l'écart restant est la surprise du mois, d'environ `r fmt(100 * summary(m_d)$sigma, 1)` % en écart-type. Ce n'est pas une prévision de long terme : sans relation de long terme, le modèle ne dit pas vers quel niveau l'indice devrait revenir.
+
+![ICLN : la réalité contre le modèle, en dollars par part. Noir : cours observé ; bleu pointillé : valeur ajustée à un mois par le modèle en différences ; zone grise : Covid. Sources : Yahoo Finance, FRED ; calculs propres.](figures/revue_realite.png){#fig-realite width=100%}
+
+**Robustesse et prévision.** Le verdict du test aux bornes ne dépend pas d'un choix particulier : sur les `r length(verdicts_rob)` variantes du tableau de robustesse ([annexe A2](#sec-a2)[]{#t-a2b}), `r if (n_oui == 0) "aucune ne conclut à une relation de long terme" else paste(nb_fr(n_oui), "concluent à une relation de long terme")` et `r nb_fr(n_indec)` sont indécises (`r liste_fr(noms_rob_txt[names(verdicts_rob)[verdicts_rob == "indécis"]])`). Les effets de court terme sont moins stables ([annexe A3](#sec-a3)[]{#t-a3}). `r if (rupture_) paste0("Le test supF d'Andrews (1993) détecte une rupture vers ", mois_fr(bp_d$date_1), " (p = ", pv(bp_d$supF_p), "), que le critère BIC de Bai et Perron (2003) ne retient pas", ifelse(bp_d$nb_ruptures_bic == 0, "", " non plus"), ". Estimé après cette date, l'effet du taux à un mois atteint ", fmt(tp_(2, "taux_1")$estimation), " % pour +1 point, contre ", fmt(ic_d["taux_1", "estimation"]), " % sur toute la période ; avant, il n'est pas significatif.") else paste0("Ni le test supF d'Andrews (1993) ni le critère BIC de Bai et Perron (2003) ne détectent de rupture (p = ", pv(bp_d$supF_p), ").")` Hors échantillon, le modèle en différences, réestimé sans les 12 derniers mois, prévoit le cours de ces 12 mois avec une erreur quadratique moyenne de `r fmt(ph_d$resume$RMSE_dollars[1], 2)` $ par part, contre `r fmt(ph_d$resume$RMSE_dollars[2], 2)` $ pour la marche aléatoire, point de comparaison classique depuis Meese et Rogoff (1983) ; `r if (!is.null(ph_d$dm)) paste0("l'écart ", ifelse(ph_d$dm$p.value < 0.05, "est", "n'est pas"), " significatif (Diebold et Mariano, 1995 : p = ", fmt(ph_d$dm$p.value, 2), ")") else "voir l'annexe"` ([annexe A5](#sec-a5)[]{#t-a5}).
+
+## Interprétation économique : les chocs en dollars {#sec-eco}
+
+
+**En dollars par part.** Au dernier cours (`r fmt(p0, 2)` $, `r mois_fr(FIN_TXT)`), une hausse durable de 10 % du Nasdaq rapporte `r fmt(en_dollars(eff("dlnasdaq", 0)$effet_pct), 2)` $ par part à ICLN le mois même ; une hausse de 10 % du pétrole, `r fmt(en_dollars(eff("dlwti", 12)$effet_pct), 2)` $ au bout d'un an ; une hausse de 1 point du taux à 10 ans lui coûte `r fmt(-st_(1, 1, "effet_dollars"), 2)` $ en un mois. Avec un coefficient proche de 1 sur le Nasdaq du mois (`r fmt(co("dlnasdaq"), 2)`), ICLN se comporte d'abord comme une valeur technologique ; le pétrole joue un rôle secondaire.
+
+**Le taux : un choc violent mais bref.** Face à une hausse de 1 point du taux à 10 ans, ICLN réagit comme une obligation de duration `r fmt(D_court[["h0"]])` ans le mois du choc, puis `r fmt(D_court[["h1"]])` ans un mois plus tard. Au-delà, l'effet n'est plus significatif : dès deux mois, son intervalle à 95 % contient zéro. À trois mois, l'estimation centrale n'est plus que de `r fmt(D_court[["h3"]])` an, mais l'intervalle de l'effet va de `r fmt(eff("dr10", 3)$bas_pct)` % à `r sgn(eff("dr10", 3)$haut_pct)` % (@fig-effets, panneau du milieu) : les données ne disent pas si l'effet disparaît ou s'il persiste. Le canal du coût du capital joue donc nettement à court terme.`r if (rupture_) paste0(" C'est surtout vrai depuis ", sub("^[a-zéû]+ ", "", mois_fr(bp_d$date_1)), " : estimé après ", mois_fr(bp_d$date_1), ", l'effet atteint ", fmt(tp_(2, "taux_1")$estimation), " % en un mois ; avant, il était de ", sgn(tp_(1, "taux_1")$estimation), " % et non significatif ([annexe A3](#sec-a3)).") else ""`[]{#t-a3b}
+
+**Rejouer 2022.** L'année 2022 combine les deux chocs étudiés : le pétrole culmine à `r fmt(wti22_max, 0)` $ le baril en `r sub(" [0-9]+$", "", mois_fr(wti22_mois))`, et le taux à 10 ans gagne `r fmt(dr22, 2)` points. Le Nasdaq perd `r fmt(-var22("nasdaq"), 0)` % ; ICLN, lui, finit l'année presque à son niveau de départ (`r fmt(obs22)` %, de `r fmt(r22$depart_dollars, 2)` $ à `r fmt(tail(r22$reel_dollars, 1), 2)` $). Le @tbl-2022 décompose cette variation, mois par mois, avec les vraies variations des facteurs. La chute du Nasdaq retire `r fmt(-ctb$dlnasdaq, 0)` points, la constante `r fmt(-ctb$constante, 0)` et l'inertie d'ICLN `r fmt(-ctb$passe_icln, 0)`. Le pétrole et le taux ne pèsent presque rien (`r sgn(ctb$dlwti)` et `r sgn(ctb$dr10)` point) : la hausse des taux s'est étalée sur l'année et, dans le modèle, l'effet estimé de chaque hausse retombe presque à zéro au bout de trois mois (estimation centrale). Reste une surprise de `r sgn(ctb$surprise, 0)` points, concentrée en mars (`r sgn(sur22[["03"]])`) et en août (`r sgn(sur22[["08"]])`) : deux mois marqués par la crise énergétique qui suit l'invasion de l'Ukraine, puis par l'adoption de l'Inflation Reduction Act américain, que le modèle ne contient pas. Sans ces surprises, le modèle, parti de décembre 2021, aurait conduit ICLN à `r fmt(tail(r22$modele_dollars, 1), 2)` $ fin 2022 (@fig-2022). Cette validation est faite dans l'échantillon : l'épreuve hors échantillon est la prévision de l'[annexe A5](#sec-a5)[]{#t-a5b}.
+
+```{r}
+#| label: tbl-2022
+#| tbl-cap: "Rejouer 2022 : ce qui a fait bouger ICLN"
+tab_(data.frame(
+  Facteur = c("Pétrole (WTI)", "Taux à 10 ans", "Nasdaq", "Inertie d'ICLN (retards)",
+              "Constante", "Surprise (résidus)", "**ICLN observé**"),
+  `Variation en 2022` = c(paste(sgn(var22("wti")), "%"), paste(sgn(dr22, 2), "points"),
+                          paste(sgn(var22("nasdaq")), "%"), "", "", "",
+                          paste0("**", sgn(obs22), " %**")),
+  Contribution = c(sgn(ctb$dlwti), sgn(ctb$dr10), sgn(ctb$dlnasdaq), sgn(ctb$passe_icln),
+                   sgn(ctb$constante), sgn(ctb$surprise),
+                   paste0("**", sgn(sum(unlist(ctb))), "**")), check.names = FALSE),
+  align = "lrr")
+```
+
+::: {.note-tableau}
+Variations de décembre 2021 à décembre 2022 (moyennes mensuelles). Contributions : somme sur 2022 des contributions mensuelles du modèle en différences, en points de logarithme (≈ points de %) ; leur somme est la variation observée du log d'ICLN.
+:::
+
+![Rejouer 2022 : trajectoire du modèle, parti de décembre 2021 avec les vraies variations des trois facteurs, contre le cours observé d'ICLN ($ par part). Calculs propres.](figures/revue_2022.png){#fig-2022 width=100%}
+
+**Stress test de taux.** Comme un crash test à 30, 50 puis 80 km/h, le @tbl-stress applique des hausses durables de 0,5 à 3 points du taux à 10 ans, rien d'autre ne bougeant. Pour un portefeuille de 10 millions de dollars investi dans ICLN, une hausse de 1 point coûterait `r fmt(round(-st_(1, 1) * 1e5, -3), 0)` $ en un mois. Une hausse de 3 points, proche de la plus forte hausse observée depuis 2008, coûterait `r fmt(-st_(3, 1))` % (`r fmt(-st_(3, 1, "effet_dollars"), 2)` $ par part) ; au-delà, on extrapole. Or la Fed ne fixe pas le taux à 10 ans : de `r mois_fr(transmission$debut)` à `r mois_fr(transmission$fin)`, son taux directeur a monté de `r fmt(transmission$hausse_fed_points, 2)` points et le taux à 10 ans de `r fmt(transmission$hausse_10ans_points, 2)`. Une hausse de 1 point du taux directeur ne passe donc qu'à `r fmt(100 * transmission$ratio, 0)` % au taux à 10 ans, et coûterait environ `r fmt(-eff_fed)` % à ICLN en un mois.
+
+```{r}
+#| label: tbl-stress
+#| tbl-cap: "Stress test : effet exact d'une hausse durable du taux à 10 ans sur ICLN"
+pal_ <- c(0.5, 1, 2, 3)
+tab_(data.frame(
+  Hausse = c("+0,5\u00a0pt", "+1\u00a0pt", "+2\u00a0pts", "+3\u00a0pts"),
+  `Mois du choc` = paste(fmt(sapply(pal_, st_, h = 0)), "%"),
+  `1 mois après` = paste(fmt(sapply(pal_, st_, h = 1)), "%"),
+  `12 mois après` = paste(fmt(sapply(pal_, st_, h = 12)), "%"),
+  `Perte à 1 mois (10 M$)` = paste(fmt(round(-sapply(pal_, st_, h = 1) * 1e5, -3), 0), "$"),
+  check.names = FALSE), align = "lrrrr")
+```
+
+::: {.note-tableau}
+Variation d'ICLN par rapport à une trajectoire sans choc, calculée avec la fonction de prévision du modèle en différences ([annexe A10](#sec-a10)[]{#t-a10c}).
+:::
+
+**Une performance propre négative.** La constante est négative et significative (`r fmt(100 * cst, 2)` % par mois, `r p_txt(cd_["(Intercept)", "p_value"])`) : à facteurs inchangés, le modèle fait reculer ICLN d'environ `r fmt(-derive_an, 0)` % par an.^[Dérive mensuelle $c/(1-\sum\gamma_i)$ = `r fmt(100 * cst / (1 - gam), 2)` %, cumulée sur douze mois.] Ce chiffre est à prendre avec prudence : l'échantillon part du sommet de 2008, et les 16 mois Covid, où ICLN a été multiplié par `r fmt(icln_pic21 / icln_j20, 1)`, sont neutralisés.
+
+**Comparaison avec la littérature.** Comme Henriques et Sadorsky (2008) et Sadorsky (2012), nous trouvons que les valeurs technologiques pèsent bien plus que le pétrole. Comme Bondia et al. (2016), nous trouvons un effet de court terme des taux, sans relation de long terme linéaire. L'effet positif mais modeste du pétrole rejoint Managi et Okimoto (2013) ; reste à savoir s'il est symétrique (Lee et Baek, 2018 ; Kocaarslan et Soytas, 2019).
+
+# Conclusion {#sec-conclusion}
+
+
+**Réponse à la question.** Les actions des énergies propres n'entretiennent pas de relation de long terme stable avec le pétrole, les taux et le Nasdaq : le test aux bornes ne la trouve pas, quel que soit le réglage. À court terme, en revanche, leurs réactions sont nettes et chiffrables. ICLN se comporte d'abord comme une valeur technologique : il suit presque un pour un les variations du Nasdaq. Un choc de taux le frappe fort mais brièvement : `r fmt(-D1)` % en un mois pour +1 point, puis un effet qui n'est plus significatif au-delà d'un mois`r if (rupture_) paste0(" ; cette sensibilité est surtout celle de la période qui suit ", sub("^[a-zéû]+ ", "", mois_fr(bp_d$date_1))) else ""`. Le pétrole le soutient un peu : `r sgn(eff("dlwti", 12)$effet_pct)` % à un an pour +10 %.
+
+**Implication pour un gérant.** Un gérant qui détient 10 millions de dollars d'ICLN et redoute une hausse des taux sur un ou deux mois peut vendre des contrats à terme sur l'emprunt d'État à 10 ans. Le montant se calcule comme pour une couverture obligataire : il égalise les pertes du portefeuille et les gains de la position vendeuse.
+
+::: {.encadre titre="En pratique : couvrir 10 M$ d'ICLN contre une hausse des taux" flottant="oui"}
+- **Sensibilité d'ICLN.** +1 point de taux lui coûte `r fmt(D1)` % en un mois (@tbl-stress) : duration de `r fmt(D1)` ans à cet horizon.
+- **Sensibilité de l'obligation.** Une obligation d'État à 10 ans émise au pair au taux actuel (`r fmt(r10_der, 2)` %) a une duration de `r fmt(D_obl)` ans.
+- **Montant à vendre.** `r fmt(D1)` × 10 M$ / `r fmt(D_obl)` ≈ **`r fmt(couv)` M$** d'obligations, ou l'équivalent en contrats à terme.
+- **Perte évitée.** Environ `r fmt(round(-st_(1, 1) * 1e5, -3), 0)` $ si le taux monte de 1 point dans le mois.
+:::
+
+`r if (rupture_) "Quatre" else "Trois"` réserves : la couverture ne vaut que pour un ou deux mois, puisque l'effet du taux n'est plus significatif au-delà d'un mois ;`r if (rupture_) paste0(" la sensibilité utilisée est une moyenne de 2008 à 2026, alors que, depuis ", sub("^[a-zéû]+ ", "", mois_fr(bp_d$date_1)), ", elle est environ ", ifelse(round(tp_(2, "taux_1")$estimation / ic_d["taux_1", "estimation"]) == 2, "deux", fmt(tp_(2, "taux_1")$estimation / ic_d["taux_1", "estimation"], 1)), " fois plus forte ([annexe A3](#sec-a3)[]{#t-a3c}), ce qui augmenterait d'autant le montant à vendre ;") else ""` la couverture laisse le risque principal, celui des valeurs technologiques, qu'une vente de contrats à terme sur le Nasdaq réduirait davantage ; enfin, c'est une illustration pédagogique, pas un conseil en investissement.
+
+**Limites.** L'absence de relation de long terme linéaire peut venir de ruptures ou d'effets non linéaires que le modèle ignore (Bondia et al., 2016).`r if (rupture_) paste0(" Les effets de court terme eux-mêmes ont changé : une rupture vers ", mois_fr(bp_d$date_1), " (test supF) n'est pas retenue par le critère BIC, et le modèle garde toute la période.") else ""` Les 16 mois Covid sont neutralisés, dont une hausse des taux début 2021. Des variables sont omises, comme le prix du carbone ou les politiques publiques. ICLN est un indice passif dont la composition a été élargie en 2021. Les moyennes mensuelles lissent les chocs. Enfin, la validation de 2022 est faite dans l'échantillon.
+
+```{r}
+#| include: false
+# Résultats des annexes A13 et A14, chargés seulement s'ils existent.
+if (file.exists("data/asymetrie.rds")) asy <- readRDS("data/asymetrie.rds")
+if (file.exists("data/granger.rds")) {
+  gr <- readRDS("data/granger.rds")
+  de_g <- c(dlwti = "du pétrole", dr10 = "du taux", dlnasdaq = "du Nasdaq", dlclean = "d'ICLN")
+  sig_g <- gr$tab$p_bootstrap < 0.05
+  txt_g <- paste0("les variations passées ", de_g[sub(" =>.*", "", gr$tab$sens)],
+                  " aident à prévoir celles ", de_g[sub(".*=> ", "", gr$tab$sens)])
+}
+```
+
+**Prolongements.** `r if (exists("pu_")) paste0("L'étude Monte-Carlo ([annexe A12](#sec-a12)) montre que le test ", if (pu_(24) >= 0.8) "aurait très probablement détecté une relation de long terme de demi-vie de deux ans ou moins." else "manque de puissance pour les relations lentes.") else paste0("Une étude Monte-Carlo dirait si le test aux bornes a assez de puissance avec ", nobs(m), " mois.")` `r if (exists("asy")) paste0("Le NARDL et sa version de court terme ([annexe A13](#sec-a13)[]{#t-a13}) ", if (all(asy$court_terme$p >= 0.05)) "ne trouvent pas d'asymétrie significative entre les hausses et les baisses du pétrole ou des taux." else paste0("trouvent une asymétrie significative pour ", liste_fr(c(dlwti = "le pétrole", dr10 = "le taux")[asy$court_terme$facteur[asy$court_terme$p < 0.05]]), ".")) else "Un NARDL (Shin et al., 2014) testerait si une hausse et une baisse du pétrole ou des taux ont des effets symétriques."` `r if (exists("gr")) paste0("Au sens de Granger ([annexe A14](#sec-a14)[]{#t-a14}), ", if (any(sig_g)) paste0(liste_fr(txt_g[sig_g]), "") else "aucune variable n'aide à prévoir les autres", " ; c'est de la prévisibilité, pas une causalité.") else ""` L'incertitude sur les politiques climatiques (Bouri et al., 2022) et un indice européen d'énergies propres élargiraient l'analyse.
+
+
+```{=typst}
+#metadata("fin du corps") <fin-corps>
+```
+
+# Références {#sec-references}
+
+```{=typst}
+#set text(size: 8.4pt)
+#set par(hanging-indent: 1.2em, justify: false, spacing: 0.5em, leading: 0.45em)
+```
+
+**Articles et ouvrages**
+
+Bondia, R., Ghosh, S., & Kanjilal, K. (2016). International crude oil prices and the stock prices of clean energy and technology companies: Evidence from non-linear cointegration tests with unknown structural breaks. *Energy*, 101, 558-565. <https://doi.org/10.1016/j.energy.2016.02.031>
+
+Bouri, E., Iqbal, N., & Klein, T. (2022). Climate policy uncertainty and the price dynamics of green and brown energy stocks. *Finance Research Letters*, 47.
+
+Henriques, I., & Sadorsky, P. (2008). Oil prices and the stock prices of alternative energy companies. *Energy Economics*, 30(3), 998-1010.
+
+Kocaarslan, B., & Soytas, U. (2019). Asymmetric pass-through between oil prices and the stock prices of clean energy firms: New evidence from a nonlinear analysis. *Energy Reports*, 5, 117-125. <https://doi.org/10.1016/j.egyr.2019.01.002>
+
+Kumar, S., Managi, S., & Matsuda, A. (2012). Stock prices of clean energy firms, oil and carbon markets: A vector autoregressive analysis. *Energy Economics*, 34(1), 215-226. <https://doi.org/10.1016/j.eneco.2011.03.002>
+
+Kyritsis, E., & Serletis, A. (2019). Oil prices and the renewable energy sector. *The Energy Journal*, 40(SI1), 337-364. <https://doi.org/10.5547/01956574.40.SI1.ekyr>
+
+Lee, J., & Baek, J. (2018). Dynamic interrelationship between the price of oil and the stock prices of renewable energy companies: Evidence from a nonlinear ARDL approach. *Economies*, 6(4), 59. <https://doi.org/10.3390/economies6040059>
+
+Managi, S., & Okimoto, T. (2013). Does the price of oil interact with clean energy prices in the stock market? *Japan and the World Economy*, 27, 1-9. <https://doi.org/10.1016/j.japwor.2013.03.003>
+
+Meese, R. A., & Rogoff, K. (1983). Empirical exchange rate models of the seventies: Do they fit out of sample? *Journal of International Economics*, 14(1-2), 3-24.
+
+Murray, M. P. (1994). A drunk and her dog: An illustration of cointegration and error correction. *The American Statistician*, 48(1), 37-39.
+
+Natsiopoulos, K., & Tzeremes, N. G. (2022). ARDL bounds test for cointegration: Replicating the Pesaran et al. (2001) results for the UK earnings equation using R. *Journal of Applied Econometrics*, 37(5), 1079-1090.
+
+Nelson, C. R., & Plosser, C. I. (1982). Trends and random walks in macroeconomic time series: Some evidence and implications. *Journal of Monetary Economics*, 10(2), 139-162.
+
+Pástor, Ľ., Stambaugh, R. F., & Taylor, L. A. (2022). Dissecting green returns. *Journal of Financial Economics*, 146(2), 403-424. <https://doi.org/10.1016/j.jfineco.2022.07.007>
+
+Pesaran, M. H., Shin, Y., & Smith, R. J. (2001). Bounds testing approaches to the analysis of level relationships. *Journal of Applied Econometrics*, 16(3), 289-326.
+
+Sadorsky, P. (2012). Correlations and volatility spillovers between oil prices and the stock prices of clean energy and technology companies. *Energy Economics*, 34(1), 248-255. <https://doi.org/10.1016/j.eneco.2011.03.006>
+
+Schmidt, T. S., Steffen, B., Egli, F., Pahle, M., Tietjen, O., & Edenhofer, O. (2019). Adverse effects of rising interest rates on sustainable energy transitions. *Nature Sustainability*, 2(9), 879-885. <https://doi.org/10.1038/s41893-019-0375-2>
+
+Shin, Y., Yu, B., & Greenwood-Nimmo, M. (2014). Modelling asymmetric cointegration and dynamic multipliers in a nonlinear ARDL framework. In R. C. Sickles & W. C. Horrace (Eds.), *Festschrift in Honor of Peter Schmidt* (pp. 281-314). Springer.
+
+Working, H. (1960). Note on the correlation of first differences of averages in a random chain. *Econometrica*, 28(4), 916-918.
+
+**Tests et méthodes statistiques**
+
+Andrews, D. W. K. (1993). Tests for parameter instability and structural change with unknown change point. *Econometrica*, 61(4), 821-856.
+
+Bai, J., & Perron, P. (2003). Computation and analysis of multiple structural change models. *Journal of Applied Econometrics*, 18(1), 1-22.
+
+Breusch, T. S. (1978). Testing for autocorrelation in dynamic linear models. *Australian Economic Papers*, 17(31), 334-355.
+
+Breusch, T. S., & Pagan, A. R. (1979). A simple test for heteroscedasticity and random coefficient variation. *Econometrica*, 47(5), 1287-1294.
+
+Brown, R. L., Durbin, J., & Evans, J. M. (1975). Techniques for testing the constancy of regression relationships over time. *Journal of the Royal Statistical Society: Series B*, 37(2), 149-192.
+
+Dickey, D. A., & Fuller, W. A. (1979). Distribution of the estimators for autoregressive time series with a unit root. *Journal of the American Statistical Association*, 74(366), 427-431.
+
+Diebold, F. X., & Mariano, R. S. (1995). Comparing predictive accuracy. *Journal of Business & Economic Statistics*, 13(3), 253-263.
+
+Efron, B. (1979). Bootstrap methods: Another look at the jackknife. *The Annals of Statistics*, 7(1), 1-26.
+
+Engle, R. F. (1982). Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation. *Econometrica*, 50(4), 987-1007.
+
+Godfrey, L. G. (1978). Testing against general autoregressive and moving average error models when the regressors include lagged dependent variables. *Econometrica*, 46(6), 1293-1301.
+
+Johansen, S. (1991). Estimation and hypothesis testing of cointegration vectors in Gaussian vector autoregressive models. *Econometrica*, 59(6), 1551-1580.
+
+Jarque, C. M., & Bera, A. K. (1987). A test for normality of observations and regression residuals. *International Statistical Review*, 55(2), 163-172.
+
+Kwiatkowski, D., Phillips, P. C. B., Schmidt, P., & Shin, Y. (1992). Testing the null hypothesis of stationarity against the alternative of a unit root. *Journal of Econometrics*, 54(1-3), 159-178.
+
+Newey, W. K., & West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. *Econometrica*, 55(3), 703-708.
+
+Phillips, P. C. B., & Perron, P. (1988). Testing for a unit root in time series regression. *Biometrika*, 75(2), 335-346.
+
+Ramsey, J. B. (1969). Tests for specification errors in classical linear least-squares regression analysis. *Journal of the Royal Statistical Society: Series B*, 31(2), 350-371.
+
+Shapiro, S. S., & Wilk, M. B. (1965). An analysis of variance test for normality (complete samples). *Biometrika*, 52(3-4), 591-611.
+
+**Sources de données**
+
+Board of Governors of the Federal Reserve System. (2026). *Market yield on U.S. Treasury securities at 10-year constant maturity* [GS10] et *Federal funds effective rate* [FEDFUNDS]. FRED, Federal Reserve Bank of St. Louis. Consulté le `r date_fr(date_telechargement)`.
+
+iShares by BlackRock. (2026). *iShares Global Clean Energy ETF (ICLN)* : fiche produit et méthodologie de l'indice S&P Global Clean Energy. <https://www.ishares.com/us/products/239738/>
+
+U.S. Energy Information Administration. (2026). *Crude oil prices: West Texas Intermediate (WTI), Cushing, Oklahoma* [MCOILWTICO]. FRED, Federal Reserve Bank of St. Louis. Consulté le `r date_fr(date_telechargement)`.
+
+Yahoo Finance. (2026). Cours historiques d'ICLN, du Nasdaq Composite (^IXIC), de PBW et d'ACWI. Consulté le `r date_fr(date_telechargement)`.
+
+**Logiciels**
+
+R Core Team. (`r R.version$year`). *R: A language and environment for statistical computing*. R Foundation for Statistical Computing. Packages : ARDL (Natsiopoulos et Tzeremes), tseries, urca, lmtest, sandwich, strucchange, FinTS, performance, car, forecast, quantmod, xts, zoo, ggplot2, readxl, writexl et jsonlite ; versions exactes dans `data/sessionInfo.txt`.
+
+**Supports du projet**
+
+Projet ARDL, M1 FRD. (2026a). *Les actions des énergies propres face aux chocs pétroliers et aux chocs de taux* : site et simulateur de chocs [site web]. Mis en ligne le `r date_fr(DATE_SITE)`. `r url_(LIEN_SITE)`
+
+Projet ARDL, M1 FRD. (2026b). *ICLN : suivi mensuel des chocs pétroliers et de taux* [tableau de bord]. Mis en ligne le `r date_fr(DATE_EN_LIGNE)`. `r url_(LIEN_TDB)`
+
+`r if (!is.na(LIEN_DEPOT)) paste0("Projet ARDL, M1 FRD. (2026c). *clean-energy-ardl* : code R, données et rapport [dépôt GitHub]. <", LIEN_DEPOT, ">") else ""`
+
+`r if (!is.na(LIEN_GITLAB)) paste0("Projet ARDL, M1 FRD. (2026d). *clean-energy-ardl* : code R, données et rapport [dépôt GitLab]. <", LIEN_GITLAB, ">") else ""`
+
+**Supports de cours**
+
+Lesgourgues, P. (2026). *Introduction à l'économétrie* [diapositives de cours, M1 FRD]. Université Catholique de Lille.
+
+Université Catholique de Lille. (2026). *Économétrie des séries temporelles* : introduction générale et dossier du chapitre 1 [polycopiés, M1 FRD].
+
+Université Catholique de Lille. (2026). *Introduction aux marchés financiers*, chapitres 1 à 4 [livrets de cours et de travaux dirigés].
+
+```{=typst}
+#set text(size: 9.5pt)
+#set par(hanging-indent: 0pt, justify: true, spacing: 0.75em, leading: 0.56em)
+#set page(columns: 1)
+// Annexes sur toute la largeur : tableaux un peu plus aérés.
+#set table(inset: (x: 6pt, y: 2.8pt))
+// Dans les annexes, les figures restent à leur place dans le texte.
+#show figure.where(kind: "quarto-float-fig"): set figure(placement: none)
+```
+
+# Annexes {#sec-annexes}
+
+Les annexes ne comptent pas dans les 10 pages. Chacune commence par un lien « ↩ » qui ramène à l'endroit du texte où elle est citée.
+
+## A1. Données et statistiques descriptives {#sec-a1 .unnumbered}
+
+::: retour
+[↩ Retour au texte : partie 3, statistiques descriptives](#t-a1)
+:::
+
+Le classeur `data/base_projet.xlsx` est la base de tout le travail : le script R relit son onglet `niveaux` et en recalcule les logarithmes et les indicatrices. Il contient sept onglets : `lisez_moi` (contenu, période, date de téléchargement), `niveaux` (séries dans leur unité réelle, dont PBW, ACWI et le taux des fonds fédéraux utilisés en robustesse et dans le stress test), `logs` (séries du modèle), `indicatrices` (les 10 indicatrices de mars à décembre 2020), `variables`, `descriptives`, et `sources` (diffuseur, producteur d'origine, code, unité et lien de vérification de chaque série). Les 16 indicatrices du modèle (mars 2020 à juin 2021) sont construites par le script : elles figurent dans `data/base_projet.csv` et dans l'onglet `indicatrices_modele` de `rapport/tableaux/tableaux_rapport.xlsx`. Les téléchargements bruts ne sont pas joints : `collecter_series()` (`R/fonctions.R`) les réécrit dans `data/brut/` quand on retélécharge les données.
+
+```{r}
+#| label: tbl-desc
+#| tbl-cap: "Statistiques descriptives (niveaux, moyennes mensuelles)"
+td <- tab_desc
+knitr::kable(data.frame(
+  Variable = td$variable, Moyenne = fmt(td$moyenne, 2), `Écart-type` = fmt(td$ecart_type, 2),
+  Min = fmt(td$minimum, 2), Max = fmt(td$maximum, 2),
+  `Rdt annualisé (%)` = ifelse(is.na(td$rdt_annualise_pct), "", fmt(td$rdt_annualise_pct)),
+  `Vol. annualisée (%)` = ifelse(is.na(td$vol_annualisee_pct), "", fmt(td$vol_annualisee_pct)),
+  `Max drawdown (%)` = ifelse(is.na(td$max_drawdown_pct), "", fmt(td$max_drawdown_pct)),
+  check.names = FALSE), align = "lrrrrrrr")
+```
+
+## A2. Tableau de robustesse {#sec-a2 .unnumbered}
+
+::: retour
+[↩ Retour : partie 5, indicatrices Covid](#t-a2) · [↩ partie 6.1, robustesse](#t-a2b)
+:::
+
+Chaque colonne réestime le modèle en niveau en ne changeant qu'un élément : critère BIC au lieu d'AIC, fenêtre Covid réduite à mars-décembre 2020, ACWI (actions mondiales) à la place du Nasdaq, PBW à la place d'ICLN, modèle estimé en niveau sans logarithme, autre période d'estimation (à partir de `r mois_fr(format(as.yearmon(debut_autre), "%Y-%m"))`), cas 2 de Pesaran et al. (celui de l'exemple du cours), et réglage complet du cours (cas 2 et au plus 3 retards). Les retards de chaque variante sont rechoisis par le critère. Sur ces `r length(verdicts_rob)` variantes, `r if (n_oui == 0) "aucune ne conclut à une relation de long terme" else paste(nb_fr(n_oui), "concluent à une relation de long terme")`, `r nb_fr(n_indec)` sont indécises (`r liste_fr(noms_rob_txt[names(verdicts_rob)[verdicts_rob == "indécis"]])`) et `r nb_fr(sum(verdicts_rob == "non"))` concluent à l'absence de relation ; `r nb_fr(sum(vapply(rob, function(v) v$diagnostics_ok, "")[-1] == "oui"))` passent les trois diagnostics de résidus (la normalité et l'homoscédasticité sont testées hors mois Covid). Les lignes $\theta$, D, $\phi$ et demi-vie sont descriptives, faute de cointégration. La ligne D donne la duration équivalente (en années) pour les variantes en logarithme et, pour la variante en niveau, l'effet de +1 point de taux en % du dernier cours.
+
+```{r}
+#| label: tbl-robustesse
+#| tbl-cap: "Robustesse des résultats clés du modèle en niveau"
+tr_ <- tab_rob; names(tr_) <- c("Résultat", noms_rob[names(tab_rob)[-1]])
+tr_[-1] <- lapply(tr_[-1], function(x) sub("^-", "−", gsub("^(-?[0-9]+)\\.([0-9]+)$", "\\1,\\2", x)))
+tab_(tr_[, 1:6], align = c("l", rep("r", 5)))
+```
+
+```{r}
+#| label: tbl-robustesse-suite
+#| tbl-cap: "Robustesse des résultats clés du modèle en niveau (suite)"
+tab_(tr_[, c(1, 7:ncol(tr_))], align = c("l", rep("r", ncol(tr_) - 6)))
+```
+
+## A3. Stabilité du modèle en différences : fenêtre glissante et ruptures {#sec-a3 .unnumbered}
+
+::: retour
+[↩ Retour : partie 6.1, robustesse](#t-a3) · [↩ partie 6.2, le taux](#t-a3b)`r if (rupture_) " · [↩ conclusion, réserves](#t-a3c)" else ""`
+:::
+
+Sans relation de long terme, les coefficients de long terme et l'écart à l'ajustement de long terme du modèle en niveau ne s'interprètent pas : la fenêtre glissante et la recherche de ruptures portent donc sur le modèle retenu, en différences, dont les variables sont stationnaires.
+
+**Fenêtre glissante.** Le modèle en différences est réestimé, avec le même ordre de retards, sur `r nrow(fen_d)` fenêtres de 96 mois qui avancent d'un mois. La @fig-fenetre suit les trois chiffres clés du rapport, avec leur intervalle à 95 % (méthode delta). L'effet du Nasdaq est significatif dans toutes les fenêtres, mais il baisse : de `r fmt(min(fen_d$nasdaq_0[fen_d$fin <= "2018-12"]))` à `r fmt(max(fen_d$nasdaq_0[fen_d$fin <= "2018-12"]))` % dans les fenêtres qui finissent avant 2019, à `r fmt(min(fen_d$nasdaq_0[fen_d$fin >= "2025-01"]))` à `r fmt(max(fen_d$nasdaq_0[fen_d$fin >= "2025-01"]))` % dans celles qui finissent depuis 2025. L'effet du taux à un mois n'est significatif que dans `r n_sig_taux` fenêtres sur `r nrow(fen_d)`, presque toutes celles qui finissent à partir de `r mois_fr(min(fen_d$fin[fen_d$taux_1_haut < 0]))` ; il atteint `r fmt(min(fen_d$taux_1))` % dans les plus récentes. L'effet du pétrole à 12 mois n'est significatif que dans `r sum(fen_d$petrole_12_bas > 0 | fen_d$petrole_12_haut < 0)` fenêtres : sur 96 mois, il est trop imprécis, et il ne l'est que sur toute la période.
+
+![Effets de court terme du modèle en différences sur fenêtre glissante de 96 mois, avec leur intervalle à 95 %. Pointillés : estimation sur toute la période.](figures/fig_fenetre_glissante.png){#fig-fenetre width=100%}
+
+**Ruptures.** Les ruptures sont cherchées dans tous les coefficients du modèle en différences, les mois Covid retirés (ce qui revient exactement aux indicatrices), chaque segment couvrant au moins 15 % des `r bp_d$n` mois. Le critère BIC de Bai et Perron (2003) `r if (bp_d$nb_ruptures_bic == 0) "ne retient aucune rupture" else paste0("retient ", bp_d$nb_ruptures_bic, " rupture", ifelse(bp_d$nb_ruptures_bic > 1, "s", ""), " (", liste_fr(mois_fr(bp_d$dates_bic)), ")")` : chaque rupture ajoute `r bp_d$k` coefficients, que le BIC pénalise fortement. Le test supF d'Andrews (1993), qui oppose l'absence de rupture à une rupture à une date inconnue, `r if (rupture_) paste0("la rejette en revanche (supF = ", fmt(bp_d$supF, 1), " ; p = ", pv(bp_d$supF_p), ") : la statistique F dépasse sa valeur critique, et culmine en ", mois_fr(bp_d$date_1), " (intervalle à 95 % de la date : ", mois_fr(bp_d$ic_1[["bas"]]), " à ", mois_fr(bp_d$ic_1[["haut"]]), " ; @fig-bp).") else paste0("ne la rejette pas non plus (p = ", pv(bp_d$supF_p), ").")` Le @tbl-bp compare le modèle estimé avant et après cette date. `r if (rupture_) paste0("L'effet du taux n'est pas significatif avant (", sgn(tp_(1, "taux_1")$estimation), " %) et vaut ", fmt(tp_(2, "taux_1")$estimation), " % après ; l'effet du Nasdaq baisse un peu, celui du pétrole ne change presque pas. La première période couvre la crise financière, où les taux longs baissaient souvent en même temps que les actions : un choc de taux n'y avait probablement pas le même sens. La date étant choisie par les données, ce découpage reste descriptif : le modèle du rapport garde toute la période.") else ""`
+
+```{r}
+#| label: tbl-bp
+#| tbl-cap: "Effets clés du modèle en différences avant et après la date de rupture (%, intervalle à 95 %)"
+cel_p <- function(r) paste0(fmt(r$estimation), " [", fmt(r$bas), " ; ", fmt(r$haut), "]")
+lig_p <- function(nom, n, f) data.frame(Période = nom, Mois = n,
+  `Nasdaq +10 %, mois même` = cel_p(f("nasdaq_0")), `Taux +1 pt, à 1 mois` = cel_p(f("taux_1")),
+  `Pétrole +10 %, à 12 mois` = cel_p(f("petrole_12")), check.names = FALSE)
+tab_(rbind(
+  lig_p("Toute la période", sum(lignes_hors_covid(m_d)), function(e) ic_d[e, ]),
+  lig_p(tab_periodes$periode[1], tab_periodes$n_obs[1], function(e) tp_(1, e)),
+  lig_p(tab_periodes$periode[4], tab_periodes$n_obs[4], function(e) tp_(2, e))),
+  align = "lrrrr")
+```
+
+::: {.note-tableau}
+Modèle en différences, même ordre de retards (`r ord_(ordre_d)`), réestimé sur chaque période ; mois utilisés hors mois Covid. Intervalles par la méthode delta : ils sont proches des intervalles bootstrap du @tbl-effets pour toute la période.
+:::
+
+![Statistique F de Chow pour chaque date de rupture possible (modèle en différences, mois Covid retirés). Tirets : valeur critique à 5 % du test supF ; pointillés : date où la statistique culmine.](figures/fig_bai_perron.png){#fig-bp width=90%}
+
+## A4. Modèle en niveau : long terme (descriptif) {#sec-a4 .unnumbered}
+
+::: retour
+[↩ Retour : partie 5, conséquence du test](#t-a4) · [↩ partie 6.1, stabilité](#t-a4b)
+:::
+
+`r if (verdict_coint != "oui") "Le test aux bornes ne confirme pas de relation de long terme : les mesures de cette annexe résument le modèle en niveau, sans établir d'équilibre." else "Le test aux bornes confirme la relation de long terme."` Les coefficients de long terme sont au @tbl-lt. Le terme de rappel vaut $\phi$ = `r fmt(phi, 3)` : sa statistique t vaut `r fmt(phi_t, 2)` dans la régression à correction d'erreur, mais `r fmt(b_t[["stat"]], 2)` pour le test t des bornes, à comparer à la borne `r fmt(b_t[["I0"]], 2)` ; tant que la cointégration n'est pas établie, le premier ne se lit pas avec les lois usuelles. La demi-vie correspondante serait de `r fmt(demi_vie, 1)` mois. La duration équivalente $D = -100\,\theta_{r10}$ vaudrait `r fmt(dur[["D"]], 1)` ans, avec un intervalle à 95 % de [`r fmt(dur[["bas"]], 1)` ; `r fmt(dur[["haut"]], 1)`] qui `r if (dur[["bas"]] < 0 && dur[["haut"]] > 0) "contient zéro" else "ne contient pas zéro"`. Les écarts-types robustes (Newey et West, 1987, 12 retards, méthode delta) ne servent que de vérification : les résidus sont homoscédastiques.
+
+```{r}
+#| label: tbl-lt
+#| tbl-cap: "Modèle en niveau : coefficients de long terme ($\\theta$), descriptifs"
+tab_(data.frame(
+  Facteur = c("Pétrole WTI (élasticité)", "Taux à 10 ans (semi-élasticité)", "Nasdaq (élasticité)"),
+  `Estimation` = fmt(tab_th$estimation, 3), `ET classique` = fmt(tab_th$se_classique, 3),
+  `ET robuste` = fmt(tab_th$se_hac, 3), t = fmt(tab_th$t_hac, 2),
+  `IC 95 %` = paste0("[", fmt(tab_th$ic95_bas, 2), " ; ", fmt(tab_th$ic95_haut, 2), "]"),
+  check.names = FALSE), align = "lrrrrr")
+```
+
+La combinaison de long terme $\exp(\theta_0 + \theta_1 \ln \text{WTI} + \theta_2\, r_{10} + \theta_3 \ln \text{Nasdaq})$ reste loin du cours : en médiane, `r fmt(-ecart_lt_med[["debut"]], 0)` % en dessous de 2008 à 2012 et `r fmt(-ecart_lt_med[["recent"]], 0)` % en dessous depuis 2022 (@fig-annexe-lt). Ce n'est pas un équilibre : l'écart ne mesure ni une surévaluation ni une sous-évaluation. Faute de cointégration, il n'est d'ailleurs pas stationnaire (il part de `r sgn(ecart08, 0)` % en `r mois_fr(DEBUT_TXT)`) : la théorie de Bai et Perron ne s'y applique pas, et les ruptures sont cherchées dans le modèle en différences ([annexe A3](#sec-a3)).
+
+![Modèle en niveau : cours observé, valeur ajustée à un mois et ajustement de long terme (descriptif).](figures/fig_annexe_ajustement_long_terme.png){#fig-annexe-lt width=90%}
+
+![CUSUM et CUSUMSQ du modèle en niveau, avec bornes à 5 %.](figures/fig_cusum.png){#fig-cusum width=80%}
+
+## A5. Prévision hors échantillon {#sec-a5 .unnumbered}
+
+::: retour
+[↩ Retour : partie 6.1, prévision](#t-a5) · [↩ partie 6.2, rejouer 2022](#t-a5b)
+:::
+
+Le modèle retenu, en différences, est réestimé sans les 12 derniers mois (`r ph_d$periode_test`). Il prévoit ensuite les variations d'ICLN de ces 12 mois de façon dynamique : ses propres prévisions remplacent les variations passées d'ICLN, et les variations des facteurs sont celles qui ont été observées. C'est une prévision conditionnelle : elle teste la relation, pas la capacité à prévoir le pétrole ou les taux. Ajoutées au dernier cours connu, les variations prévues donnent le cours en dollars. Son erreur quadratique moyenne est de `r fmt(ph_d$resume$RMSE_dollars[1], 2)` $ par part, contre `r fmt(ph_d$resume$RMSE_dollars[2], 2)` $ pour la marche aléatoire (@tbl-prev). Le modèle en niveau, gardé pour mémoire, fait `r fmt(ph$resume$RMSE_dollars[1], 2)` $. `r if (!is.null(ph_d$dm)) paste0("Sur ", ph_d$n_1pas, " prévisions à un mois après décembre 2024, l'erreur quadratique moyenne du modèle en différences est de ", fmt(ph_d$rmse_1pas_pct[1]), " %, contre ", fmt(ph_d$rmse_1pas_pct[2]), " % pour la marche aléatoire ; le test de Diebold-Mariano donne une p-value de ", pv(ph_d$dm$p.value), ifelse(ph_d$dm$p.value < 0.05, " : l'écart de précision entre les deux méthodes est significatif.", " : l'écart de précision entre les deux méthodes n'est pas significatif.")) else ""`
+
+```{r}
+#| label: tbl-prev
+#| tbl-cap: "Erreurs de prévision sur les 12 derniers mois (en dollars)"
+knitr::kable(transform(tab_prev, RMSE_dollars = fmt(RMSE_dollars, 2),
+                       MAE_dollars = fmt(MAE_dollars, 2), MAPE_pct = fmt(MAPE_pct)),
+             col.names = c("Méthode", "RMSE (USD)", "MAE (USD)", "MAPE (%)"), row.names = FALSE)
+```
+
+![Prévision hors échantillon du modèle en différences contre la marche aléatoire, en dollars par part.](figures/fig_prevision_hors_echantillon.png){#fig-prev width=100%}
+
+## A6. Tableau de bord mensuel {#sec-a6 .unnumbered}
+
+::: retour
+[↩ Retour au texte : partie 3, reproductibilité](#t-a6)
+:::
+
+**Publication.** Le `r lien_(LIEN_TDB, "tableau de bord")` (dossier `dashboard/`) est en ligne depuis le `r date_fr(DATE_EN_LIGNE)` (@fig-tdb). La chaîne `R/02_stockage.R` à `R/05_signal.R` l'a construit sur les données du rapport, jusqu'en `r mois_fr(FIN_TXT)`, et la page a été publiée à la main. La mise à jour automatique est prête mais n'est pas activée. Le fichier `.github/workflows/mensuel.yml` télécharge le nouveau mois (`R/01_collecte.R`), relance toute la chaîne et republie la page ; il n'est pas activé, pour que les chiffres en ligne restent ceux du rapport.
+
+**Contenu.** La chaîne applique les coefficients figés du modèle en différences (partie 6.1) au dernier mois disponible. La page « Le mois » montre la variation d'ICLN du dernier mois, la part expliquée par le modèle et la contribution de chaque facteur (pétrole, taux, Nasdaq, passé d'ICLN, constante), la surprise du mois en écarts-types des résidus du rapport (z) et, sur 36 mois, le cours observé contre la valeur ajustée à un mois. La page « Contrôles et méthode » refait le test aux bornes et les diagnostics (Breusch-Godfrey, Jarque-Bera hors mois Covid, Breusch-Pagan) sur les données à jour, et compare les effets à 12 mois réestimés à leur bande à 95 % du rapport.
+
+Sans relation de long terme, le tableau de bord n'affiche ni écart à un équilibre ni signal de sur- ou sous-évaluation. Limites : les coefficients restent ceux du rapport ; une surprise isolée au-delà de ±2 signale un mois inhabituel, pas une rupture ; si le test aux bornes venait à trouver une relation de long terme, le statut passerait à « à réexaminer » et il faudrait revenir au modèle en niveau.
+
+![Tableau de bord, page « Le mois » : dernier mois disponible, variation d'ICLN et part expliquée par le modèle, surprise du mois, état des contrôles, réalité contre modèle sur 36 mois et contributions des facteurs. Capture d'écran du `r date_fr(DATE_EN_LIGNE)`.](figures/capture_tableau_de_bord.png){#fig-tdb width=100%}
+
+## A7. Script R complet {#sec-a7 .unnumbered}
+
+::: retour
+[↩ Retour au texte : partie 3, reproductibilité](#t-a7)
+:::
+
+Le script de référence (`R/script_rapport.R`) produit tous les chiffres, tableaux et figures du rapport ; il s'appuie sur les fonctions de `R/fonctions.R` et de `R/fonctions_econometrie.R`. Le reste du dossier est décrit dans `README.md``r if (nzchar(depots_())) paste0(" ; le dossier complet est déposé ", depots_()) else ""`. En résumé :
+
+| Dossier ou fichier | Contenu |
+|:---|:---|
+| `data/` | Classeur source `base_projet.xlsx`, sa copie CSV, coefficients du rapport (`coefficients_rapport.json`), calculs longs mis en cache (`.rds`), versions des packages (`sessionInfo.txt`) |
+| `rapport/` | Ce rapport (`rapport.qmd`), ses figures, ses tableaux (`tableaux/`, dont `tableaux_rapport.xlsx`) et sa mise en page |
+| `R/01_collecte.R` à `R/05_signal.R`, `dashboard/`, `.github/` | Tableau de bord mensuel (annexe A6) |
+| `site_web/`, `site_data/`, `R/06_site.R`, `site/` | Site et simulateur de chocs : sources, données, construction par R, page finale et vérifications (annexe A11) |
+| `R/09_composition_icln.R` | Mise à jour de la composition d'ICLN affichée par le site |
+| `app.R`, `R/app_site.R`, `R/app_monte_carlo.R` | Applications Shiny : le site servi par R et la simulation Monte-Carlo en direct |
+| `R/mc_bounds_test.R`, `mc/` | Étude Monte-Carlo du test aux bornes (annexe A12) |
+| `R/nardl_asymetrie.R`, `R/granger.R` | Asymétrie des chocs (NARDL, annexe A13) et causalité de Granger (annexe A14) |
+| `sql/`, `R/08_sql.R` | Base PostgreSQL sous Linux et lecture depuis R (annexe A15) |
+| `R/07_publier.R`, `docs/`, `netlify.toml`, `.gitlab-ci.yml` | Version publiée : rapport web et PDF, site et tableau de bord (GitHub Pages, GitLab Pages ou Netlify) |
+
+: Contenu du dossier du projet {#tbl-dossier}
+
+Sont reproduits ci-dessous, dans l'ordre : le script de référence, ses deux fichiers de fonctions, puis les trois scripts des prolongements (annexes A12 à A14). Les autres scripts (tableau de bord, site, publication, lecture de la base SQL, applications Shiny) et les fichiers SQL complets ne servent à aucun chiffre du rapport : leur rôle est décrit en annexes A6, A11 et A15, et ils sont joints au dossier`r if (nzchar(depots_())) paste0(", déposé ", depots_()) else ""`.
+
+```{r}
+#| echo: true
+#| eval: false
+#| file: R/script_rapport.R
+```
+
+```{r}
+#| echo: true
+#| eval: false
+#| file: R/fonctions.R
+```
+
+```{r}
+#| echo: true
+#| eval: false
+#| file: R/fonctions_econometrie.R
+```
+
+```{r}
+#| echo: true
+#| eval: false
+#| file: R/mc_bounds_test.R
+```
+
+```{r}
+#| echo: true
+#| eval: false
+#| file: R/nardl_asymetrie.R
+```
+
+```{r}
+#| echo: true
+#| eval: false
+#| file: R/granger.R
+```
+
+## A8. Stationnarité, fenêtres Covid et retards {#sec-a8 .unnumbered}
+
+::: retour
+[↩ Retour : partie 4, stationnarité](#t-a8) · [↩ partie 5, retards](#t-a8c) · [↩ partie 5, indicatrices Covid](#t-a8b)
+:::
+
+Le tableau suivant donne, pour chaque série et chaque transformation, les p-values de `tseries` et le test ADF de `urca` avec constante et retards choisis par l'AIC. La statistique ADF est comparée à la valeur critique à 5 % (on rejette la racine unitaire si elle est plus négative).
+
+```{r}
+knitr::kable(data.frame(
+  Variable = tab_stationnarite_detail$variable, Transf. = tab_stationnarite_detail$transformation,
+  `ADF (p)` = pv(tab_stationnarite_detail$adf_p), `PP (p)` = pv(tab_stationnarite_detail$pp_p),
+  `KPSS (p)` = pv(tab_stationnarite_detail$kpss_p),
+  `ADF urca (tau)` = fmt(tab_stationnarite_detail$adf_tau_const, 2),
+  `Val. crit. 5 %` = fmt(tab_stationnarite_detail$adf_cv5, 2),
+  Retards = tab_stationnarite_detail$adf_retards, check.names = FALSE),
+  align = "llrrrrrr")
+```
+
+Les deux fenêtres d'indicatrices Covid (modèle en niveau, retards rechoisis par l'AIC ; normalité et homoscédasticité testées hors mois Covid) :
+
+```{r}
+#| label: tbl-spec
+#| tbl-cap: "Deux fenêtres d'indicatrices Covid (retards choisis par l'AIC)"
+knitr::kable(data.frame(
+  Spécification = tab_spec$specification, Ordre = tab_spec$ordre, Obs. = tab_spec$n_obs,
+  F = fmt(tab_spec$F, 2), `Autocorr. (BG)` = pv(tab_spec$BG_p), `Normalité (JB)` = pv(tab_spec$JB_p),
+  `Hétérosc. (BP)` = pv(tab_spec$BP_p), RESET = pv(tab_spec$RESET_p), check.names = FALSE),
+  align = "llrrrrrr")
+```
+
+Cinq meilleurs ordres de retards selon chaque critère : modèle en niveau à gauche (ICLN, WTI, taux, Nasdaq), modèle en différences à droite (Δ : variation mensuelle). La colonne « Valeur » donne le critère (plus il est bas, mieux c'est).
+
+```{r}
+#| layout-ncol: 2
+noms_ret_ <- c(critere = "Critère", lclean = "ICLN", lwti = "WTI", r10 = "Taux",
+               lnasdaq = "Nasdaq", dlclean = "ΔICLN", dlwti = "ΔWTI", dr10 = "ΔTaux",
+               dlnasdaq = "ΔNasdaq", valeur_critere = "Valeur")
+ren_ <- function(d) {
+  n <- names(d); k <- n %in% names(noms_ret_)
+  n[k] <- noms_ret_[n[k]]; names(d) <- n; d
+}
+knitr::kable(ren_(tab_retards), digits = 2)
+knitr::kable(ren_(tab_retards_d), digits = 2)
+```
+
+## A9. Balayage de la période et sorties de R {#sec-a9 .unnumbered}
+
+::: retour
+[↩ Retour : partie 5, période](#t-a9) · [↩ partie 6.1, coefficients](#t-a9b) · [↩ partie 6.1, diagnostics](#t-a9c)
+:::
+
+Même modèle en niveau (ordre `r paste(ordre, collapse = ", ")`), estimé sur des périodes qui commencent à des dates différentes et finissent au dernier mois. Toutes les périodes essayées sont rapportées.
+
+```{r}
+knitr::kable(data.frame(
+  Début = tab_scan$debut, Mois = tab_scan$mois, Obs. = tab_scan$n_obs, F = fmt(tab_scan$F, 2),
+  Cointégration = tab_scan$cointegration, `BG (p)` = pv(tab_scan$BG_p), `JB (p)` = pv(tab_scan$JB_p),
+  `BP (p)` = pv(tab_scan$BP_p), `RESET (p)` = pv(tab_scan$RESET_p), check.names = FALSE),
+  align = "lrrrlrrrr")
+```
+
+Modèle en niveau puis sa forme à correction d'erreur (sorties de R). Les tests aux bornes (cas 3 et cas 2, statistiques et bornes) sont au @tbl-bornes de la partie 5.
+
+```{r}
+print(summary(m))
+print(summary(ecm))
+```
+
+Modèle en différences (sortie de R) :
+
+```{r}
+print(summary(m_d))
+```
+
+Sorties du package `performance`, pour le modèle en niveau puis pour le modèle en différences. Le test d'autocorrélation de `check_autocorrelation()` repose sur la statistique de Durbin-Watson, qui n'est pas valable quand le modèle contient un retard de la variable expliquée : c'est le test de Breusch-Godfrey (@tbl-diag) qui fait foi. `check_normality()` teste les résidus standardisés, qui ne sont pas définis pour les mois Covid : ces mois sont donc écartés, comme dans nos tests.
+
+```{r}
+cat(dg$perf, sep = "\n")
+cat(dg_d$perf, sep = "\n")
+```
+
+
+## A10. Effets cumulés, stabilité et fonction de prévision {#sec-a10 .unnumbered}
+
+::: retour
+[↩ Retour : partie 6.1, effets cumulés](#t-a10) · [↩ partie 6.1, stabilité](#t-a10b) · [↩ partie 6.2, stress test](#t-a10c)
+:::
+
+![Effets cumulés sur ICLN d'une hausse durable du facteur (modèle en différences), avec bande bootstrap à 95 %, sur 24 mois.](figures/fig_bootstrap_multiplicateurs.png){#fig-irf width=64%}
+
+![CUSUM et CUSUMSQ du modèle en différences, avec bornes à 5 %.](figures/fig_cusum_differences.png){#fig-cusum-d width=60%}
+
+**Bootstrap.** Les intervalles du @tbl-effets et les bandes de la @fig-effets viennent d'un bootstrap sur les résidus (`r length(tirages_d)` tirages, graine `r GRAINE`) : on tire au hasard, avec remise, les résidus des mois hors Covid, on reconstruit une série d'ICLN avec le modèle estimé, on réestime le modèle et on recalcule les effets cumulés. Les bornes de l'intervalle sont les quantiles 2,5 % et 97,5 % des effets obtenus. Les mois Covid restent neutralisés.
+
+**Fonction de prévision.** La fonction `prevoir_d(chemin_d)` (section 7 du script) donne la trajectoire d'ICLN, en dollars, pour une trajectoire future des variations mensuelles du pétrole, du taux et du Nasdaq. Elle prévoit les variations d'ICLN mois par mois, en réinjectant ses propres prévisions dans les retards, puis les additionne pour revenir au niveau. Contrôle : avec les variations observées du dernier mois, elle redonne exactement la valeur ajustée de la @fig-realite pour `r mois_fr(format(tail(mois_d, 1), "%Y-%m"))` (`r fmt(p_test, 2)` $). Elle sert à rejouer 2022 et au stress test de taux (partie 6.2) ; le même calcul donne la prévision hors échantillon ([annexe A5](#sec-a5)).
+
+## A11. Site et simulateur de chocs {#sec-a11 .unnumbered}
+
+::: retour
+[↩ Retour au texte : partie 6.1, effets cumulés](#t-a11) · [↩ partie 3, reproductibilité](#t-a11b)
+:::
+
+```{r qr-site}
+#| include: false
+# QR code du site : refait à chaque compilation si le package qrcode est
+# installé ; sinon, on garde figures/qr_site.svg tant qu'il code bien LIEN_SITE
+# (l'adresse codée est notée dans figures/qr_site.txt).
+qr_ok_ <- FALSE
+if (!is.na(LIEN_SITE)) {
+  if (requireNamespace("qrcode", quietly = TRUE)) {
+    qrcode::generate_svg(qrcode::qr_code(LIEN_SITE, ecl = "M"),
+                         filename = "rapport/figures/qr_site.svg", size = 300, show = FALSE)
+    writeLines(LIEN_SITE, "rapport/figures/qr_site.txt"); qr_ok_ <- TRUE
+  } else qr_ok_ <- file.exists("rapport/figures/qr_site.txt") &&
+    identical(readLines("rapport/figures/qr_site.txt", warn = FALSE)[1], LIEN_SITE)
+}
+```
+
+**Le site.** Un site interactif accompagne ce rapport : `r lien_(LIEN_SITE, "site et simulateur de chocs")`, mis en ligne le `r date_fr(DATE_SITE)``r if (!is.na(LIEN_SITE)) " (QR code ci-dessous)" else ""`. Il reprend les résultats de la partie 6 (le projet en bref, la composition de l'ETF ICLN, les chocs de 2008 à 2026, la réalité contre le modèle, les effets cumulés, les tests, la stabilité, la prévision, le stress test de taux, une simulation Monte-Carlo, « Rejouer 2022 » et la réponse à la question), avec, pour chaque partie, le code R qui la produit. La composition d'ICLN (15 premières positions, répartition par pays et par secteur) est relevée sur le site d'iShares à une date indiquée (`R/09_composition_icln.R`) ; elle ne sert pas au modèle. Le site propose aussi un simulateur : il applique les effets cumulés du modèle en différences à un choc choisi sur le pétrole, le taux à 10 ans ou le Nasdaq, seul ou combiné, de 0 à 24 mois après le choc (@fig-site-simulateur).
+
+**Calcul.** Pour une hausse $x$ du pétrole ou du Nasdaq et une hausse de $\Delta r$ points du taux, l'effet sur le log d'ICLN au mois $h$ vaut $e_h = m_{\text{wti}}(h)\ln(1+x_{\text{wti}}) + m_{r}(h)\,\Delta r + m_{\text{nasdaq}}(h)\ln(1+x_{\text{nasdaq}})$, où $m(h)$ est l'effet cumulé du facteur au mois $h$ (@tbl-effets). Le site affiche la variation exacte, $(e^{e_h}-1) \times 100$ %, et le cours $p_0\,e^{e_h}$, avec $p_0$ = `r fmt(p0, 2)` $ (`r mois_fr(FIN_TXT)`). Quand un seul facteur bouge, il donne aussi l'intervalle bootstrap à 95 % de la partie 6.
+
+**Limites.** Sans relation de long terme (partie 5), le site n'affiche ni équilibre ni scénario à 12 mois, seulement des effets de court terme, avec la mention « pas de relation de long terme ». Le modèle est `r type_modele` (VIF maximal `r fmt(max(unlist(vif_facteurs_d)), 2)`) : chaque facteur se lit à part, les autres restant constants. Les effets sont des moyennes de 2008 à 2026, et celui du taux a changé vers 2012 ([annexe A3](#sec-a3)). Le site ne prévoit pas le cours d'ICLN.
+
+**Reproductibilité.** Tous les chiffres du site viennent des fichiers `site_data/`, écrits par `R/script_rapport.R` ; `R/06_site.R` les place dans la page `site/index.html`, qui s'ouvre aussi sans connexion. Le @tbl-site compare les chiffres affichés par le site aux calculs du script R (partie 6).
+
+```{r}
+#| label: tbl-site
+#| tbl-cap: "Vérification du site : chiffres affichés et calculs du script R"
+v_site <- if (file.exists("site/verifications.csv")) read.csv("site/verifications.csv", stringsAsFactors = FALSE, encoding = "UTF-8") else data.frame(test = character(), affiche = character(), verifie_le = character())
+aff_ <- function(t) { x <- v_site$affiche[v_site$test == t]; if (length(x)) x else "non vérifié" }
+exact_ <- function(v, h, s) 100 * (exp(s * eff(v, h)$effet_pct / ech_d[[v]]) - 1)   # (exp(m × choc) − 1) × 100
+r_site <- c(
+  petrole_10_h12 = paste(sgn(exact_("dlwti", 12, log(1.1))), "%"),
+  taux_1_h1 = paste(sgn(exact_("dr10", 1, 1)), "%"),
+  nasdaq_10_h0 = paste(sgn(exact_("dlnasdaq", 0, log(1.1))), "%"),
+  rejouer_2022_modele = paste(fmt(tail(r22$modele_dollars, 1), 2), "$"),
+  rejouer_2022_variation = paste(sgn(obs22), "%"),
+  stress_1pt_h1 = paste(sgn(st_(1, 1)), "%"),
+  stress_1pt_perte = paste(fmt(round(-st_(1, 1) * 1e5, -3), 0), "$"))
+lib_site <- c(petrole_10_h12 = "Pétrole +10 % seul, effet à 12 mois",
+              taux_1_h1 = "Taux +1 point seul, effet à 1 mois",
+              nasdaq_10_h0 = "Nasdaq +10 % seul, effet le mois du choc",
+              rejouer_2022_modele = "Rejouer 2022 : cours du modèle en décembre 2022",
+              rejouer_2022_variation = "Rejouer 2022 : variation réelle d'ICLN sur l'année",
+              stress_1pt_h1 = "Stress test, palier +1 point : effet à 1 mois",
+              stress_1pt_perte = "Stress test, palier +1 point : perte à 1 mois sur 10 M$")
+sans_blanc <- function(x) gsub("[[:space:]  ]", "", x)
+esc_ <- function(x) gsub("$", "\\$", x, fixed = TRUE)   # « $ » affiché tel quel, pas en mode math
+site_ <- sapply(names(r_site), aff_)
+tab_(data.frame(
+  Vérification = esc_(c(unname(lib_site), "Scénario central à 12 mois")),
+  `Script R` = esc_(c(unname(r_site), "sans objet")),
+  Site = esc_(c(unname(site_), "non affiché")),
+  Identique = c(ifelse(sans_blanc(site_) == sans_blanc(r_site), "oui", "**non**"),
+                if (verdict_coint == "oui") "**à revoir**" else "oui"),
+  check.names = FALSE), align = "lrrc")
+```
+
+::: {.note-tableau}
+Site : chiffres lus sur la page le `r date_fr(if (nrow(v_site)) v_site$verifie_le[1] else DATE_SITE)` par `site/verifier_site.js` (fichier `site/verifications.csv`), qui rejoue aussi les 10 cas de test du simulateur (`site/recette_10_cas.csv`). Script R : variations exactes, (exp(m(h) × choc) − 1) × 100, avec un choc de ln(1,1) pour +10 % ; le @tbl-effets donne les mêmes effets en points de logarithme. Sans relation de long terme, il n'y a pas de scénario central à 12 mois : le site n'en affiche pas, comme le rapport.
+:::
+
+```{r}
+#| results: asis
+if (qr_ok_) cat("![QR code du site (même lien que ci-dessus).](figures/qr_site.svg){#fig-qr width=22%}\n")
+```
+
+![Site, simulateur de chocs : hausse durable de 1 point du taux à 10 ans, effet après un mois (`r sgn(st_(1, 1))` %, soit `r fmt(p0 * (1 + st_(1, 1) / 100), 2)` $ par part), contributions des facteurs et trajectoire sur 24 mois avec l'intervalle bootstrap à 95 %. Capture d'écran du `r date_fr(DATE_SITE)`.](figures/capture_site_simulateur.png){#fig-site-simulateur width=100%}
+
+![Site, section « La réalité contre le modèle, mois par mois » : cours observé d'ICLN contre le modèle à un mois, en dollars ; zone grise : Covid, neutralisé. Capture d'écran du `r date_fr(DATE_SITE)`.](figures/capture_site_graphique.png){#fig-site-graphique width=100%}
+
+```{r mc-annexe}
+#| include: false
+# Probabilité de finir sous p0 dans 12 mois (sans choc) : quantile où la
+# variation cumulée du log passe par zéro
+p_sous_mc_ <- stats::approx(mc_icln$historique[, 12], seq(0, 1, 0.01), xout = 0, ties = "ordered")$y
+```
+
+**Simulation Monte-Carlo.** Le simulateur donne l'effet moyen d'un choc. La section « Simulation Monte-Carlo » du site montre aussi la dispersion autour de cet effet (bloc 7.6 du script, fonction `simuler_icln_mc()` de `R/fonctions_econometrie.R`). Le modèle en différences, avec ses coefficients estimés, rejoue `r fmt(N_MC, 0)` avenirs d'ICLN sur 25 mois : les variations du pétrole, du taux et du Nasdaq sont tirées dans leur histoire par blocs de `r BLOC_MC` mois consécutifs hors Covid (ce qui garde leurs corrélations et leur persistance), et les surprises parmi les `r length(res_mc)` résidus du modèle hors Covid, centrés (graine `r GRAINE`). Une seconde variante fige les facteurs : seules les surprises bougent. Le modèle étant linéaire, un choc durable déplace toutes les trajectoires de son effet cumulé $e_h$ : on simule sans choc, et le site ajoute l'effet du choc choisi aux 101 quantiles exportés. Sans choc, ICLN vaudrait dans 12 mois `r fmt(q12[2], 2)` $ en médiane, et 9 simulations sur 10 finissent entre `r fmt(q12[1], 2)` et `r fmt(q12[3], 2)` $ (@fig-monte-carlo) ; la probabilité de finir sous le cours actuel est de `r fmt(100 * p_sous_mc_, 0)` %. Ce n'est pas une prévision : c'est l'éventail des cours compatibles avec le modèle si l'avenir ressemble au passé. Faute de relation de long terme, rien ne ramène ICLN vers un niveau donné, et l'éventail s'élargit avec l'horizon. L'incertitude sur les coefficients eux-mêmes n'est pas ajoutée. L'application `R/app_monte_carlo.R` (Shiny) refait ces simulations en direct, avec d'autres réglages, et rejoue 2022 de la même façon.
+
+![Simulation Monte-Carlo d'ICLN sans choc : 24 derniers mois observés, puis médiane des cours simulés et zones contenant 50 % et 90 % des `r fmt(N_MC, 0)` simulations.](figures/fig_monte_carlo.png){#fig-monte-carlo width=100%}
+
+**Base de données SQL.** La base du projet est aussi chargée dans PostgreSQL et interrogée en SQL sous Linux ; la démarche est détaillée pas à pas en [annexe A15](#sec-a15).
+
+**Mise en ligne.** Le site est statique : `R/06_site.R` assemble ses sources (`site_web/`) et les données en un seul fichier, `site/index.html`, qui s'ouvre aussi hors connexion ; `R/07_publier.R` le copie dans `docs/` avec le rapport et le tableau de bord. Ce dossier est servi tel quel par GitHub Pages ou par Netlify (`netlify.toml`). Le même site s'ouvre dans R par une application Shiny (`R/app_site.R`).
+
+
+## A12. Étude Monte-Carlo du test aux bornes {#sec-a12 .unnumbered}
+
+::: retour
+[↩ Retour au texte : partie 5, test aux bornes](#t-a12)
+:::
+
+**Protocole.** L'étude suit le protocole du test par simulation vu en cours. (1) La statistique est le F du test aux bornes, calculé exactement comme dans le rapport : `r ord_(mc_res$ordre)`, cas 3, `r length(cov_est)` indicatrices Covid. (2) Un mécanisme produit des historiques d'ICLN sans relation de long terme. (3) On rejoue l'histoire `r format(mc_res$N0, big.mark = " ")` fois, en réestimant le modèle et en recalculant F à chaque fois. (4) La loi des F simulés donne le niveau réel du test, une valeur critique calibrée sur nos données et une p-value empirique. (5) On recommence avec une relation de long terme de vitesse connue pour mesurer la puissance.
+
+**Mécanisme simulé.** Sous H0, la variation du log d'ICLN suit le modèle du rapport privé de ses termes de niveau, estimé par MCO sur nos données :
+$$\Delta y_t = a + \sum_{i=1}^{3}\gamma_i\,\Delta y_{t-i} + \sum_{j}\sum_{l}\delta_{j,l}\,\Delta x_{j,t-l} + \sum_k \kappa_k D_{k,t} + e^*_t .$$
+Sous H1, on ajoute le terme de rappel $\phi\,(y_{t-1} - \theta_0 - \theta' x_{t-1})$, avec les θ de l'[annexe A4](#sec-a4) ; la demi-vie de l'écart vaut $\ln 0{,}5 / \ln(1+\phi)$. Les facteurs gardent leurs valeurs observées, avec les vrais chocs de 2008, 2014-2016 et 2022. Les chocs $e^*_t$ sont tirés avec remise parmi les `r mc_res$n_pool` résidus des mois hors Covid, centrés. Chaque historique part des quatre premiers mois observés ; avec les vrais résidus, le mécanisme redonne exactement l'histoire d'ICLN (contrôle intégré au script `R/mc_bounds_test.R`). Graine `r mc_res$graine` ; `r format(mc_res$N1, big.mark = " ")` réplications par point de la courbe de puissance.
+
+![Un rejeu de l'histoire : ICLN observé, un historique simulé sans relation de long terme (H0) et un historique avec une relation de demi-vie de 12 mois.](figures/fig_mc_historiques.png){#fig-mc-hist width=80%}
+
+```{r}
+#| label: tbl-mc-niveau
+#| tbl-cap: "Niveau réel du test aux bornes sous H0, seuil nominal de 5 %"
+mc_nv <- mc_res$niveau[c("rejet_I1", "au_dessus_I0", "indecis", "sous_I0")]
+mc_mg <- mc_res$marge[c("rejet_I1", "au_dessus_I0", "indecis", "sous_I0")]
+tab_(data.frame(
+  `Règle de décision` = c("F > borne I(1) : relation admise", "F > borne I(0)",
+                          "Entre les deux bornes : indécis", "F ≤ borne I(0) : pas de relation"),
+  `Fréquence simulée (%)` = fmt(100 * mc_nv),
+  `Marge à 95 % (points)` = paste0("± ", fmt(100 * mc_mg)), check.names = FALSE), align = "lrr")
+```
+
+```{r}
+#| label: tbl-mc-cv
+#| tbl-cap: "Valeurs critiques du test F (cas 3, trois facteurs) et p-values"
+mc_bp <- mc_res$bornes_pss; mc_cv <- mc_res$cv_sim
+tab_(data.frame(
+  Source = c("Package ARDL (Pesaran et al., 2001), borne I(0)",
+             "Package ARDL (Pesaran et al., 2001), borne I(1)",
+             "Simulation calibrée sur nos données"),
+  `10 %` = fmt(c(mc_bp["I0", "10 %"], mc_bp["I1", "10 %"], mc_cv[["90%"]]), 2),
+  `5 %`  = fmt(c(mc_bp["I0", "5 %"],  mc_bp["I1", "5 %"],  mc_cv[["95%"]]), 2),
+  `1 %`  = fmt(c(mc_bp["I0", "1 %"],  mc_bp["I1", "1 %"],  mc_cv[["99%"]]), 2),
+  check.names = FALSE), align = "lrrr")
+```
+
+::: {.note-tableau}
+F observé = `r fmt(mc_res$F_obs, 2)` ; p-value empirique = `r fmt(mc_res$p_emp, 3)` (proportion des F simulés sous H0 au moins aussi grands que le nôtre, formule (1 + nombre)/(N + 1)). `r if (!is.na(mc_res$exact[["I0"]])) paste0("Bornes « exactes » du package pour notre taille d'échantillon, à 5 % : ", fmt(mc_res$exact[["I0"]], 2), " et ", fmt(mc_res$exact[["I1"]], 2), ".") else ""`
+:::
+
+```{r}
+#| label: tbl-mc-puissance
+#| tbl-cap: "Puissance du test aux bornes selon la vitesse d'une relation de long terme"
+mc_pu <- mc_res$puissance
+tab_(data.frame(
+  `Demi-vie de l'écart` = ifelse(mc_pu$demi_vie == "aucune (H0)", "aucune (H0)", paste(mc_pu$demi_vie, "mois")),
+  `φ` = fmt(mc_pu$phi, 3),
+  `Avec la borne I(1) (%)` = fmt(100 * mc_pu$puiss_borne_I1, 0),
+  `Avec la valeur critique simulée (%)` = fmt(100 * mc_pu$puiss_ajustee, 0),
+  check.names = FALSE), align = "lrrr")
+```
+
+::: {.note-tableau}
+Grille fixée avant de regarder le résultat. La puissance n'est jamais calculée au φ estimé (puissance « post-hoc », refusée au chapitre 6 du cours) : la demi-vie descriptive de l'[annexe A4](#sec-a4), `r fmt(mc_res$demi_vie_estimee, 0)` mois, situe seulement notre modèle sur la grille. Marge Monte-Carlo : ± 1,4 à ± 3,1 points selon le niveau de puissance.
+:::
+
+![Loi de la statistique F sous H0, simulée sur nos données.](figures/fig_mc_loi_F.png){#fig-mc-loi width=80%}
+
+![Puissance du test aux bornes sur notre échantillon.](figures/fig_mc_puissance.png){#fig-mc-puissance width=80%}
+
+```{r}
+#| label: tbl-mc-robustesse
+#| tbl-cap: "Robustesse de l'étude : niveau réel et valeur critique simulée sous H0"
+mc_rb <- mc_res$robustesse
+tab_(data.frame(Variante = mc_rb$variante, N = format(mc_rb$N, big.mark = " "),
+                `Niveau réel (%)` = fmt(100 * mc_rb$niveau_reel),
+                `Valeur critique à 5 %` = fmt(mc_rb$cv_sim_5, 2), check.names = FALSE), align = "lrrr")
+```
+
+::: {.note-tableau}
+La dernière variante choisit les retards par l'AIC à chaque rejeu : elle est lente, d'où `r mc_rb$N[3]` réplications seulement, et son niveau réel est imprécis (marge d'environ ± `r fmt(100 * 1.96 * sqrt(mc_rb$niveau_reel[3] * (1 - mc_rb$niveau_reel[3]) / mc_rb$N[3]), 0)` points). Choisir les retards sur chaque échantillon rend le test plus permissif, ce qui augmente le risque de conclure à tort à une relation ; notre F, sous la borne I(0), ne rejette pas : ce risque ne touche donc pas notre conclusion.
+:::
+
+**Lecture.** `r if (abs(mc_res$niveau_reel - 0.05) <= 2 * mc_res$marge[["rejet_I1"]]) "Le niveau réel est compatible avec 5 % : les bornes de Pesaran et al. sont fiables sur notre échantillon." else if (mc_res$niveau_reel > 0.05) "Le niveau réel dépasse nettement 5 % : le test est trop permissif sur notre échantillon, et c'est la valeur critique simulée qui fait foi." else "Le niveau réel est nettement sous 5 % : le test est prudent sur notre échantillon."` `r if (mc_res$F_obs < mc_res$cv_sim_5) paste0("Notre F (", fmt(mc_res$F_obs, 2), ") reste sous la valeur critique simulée (", fmt(mc_res$cv_sim_5, 2), ") : la simulation confirme l'absence de preuve d'une relation de long terme.") else paste0("Notre F (", fmt(mc_res$F_obs, 2), ") dépasse la valeur critique simulée (", fmt(mc_res$cv_sim_5, 2), ") : sur nos données, le test calibré par simulation rejette l'absence de relation de long terme.")` La courbe de puissance précise ce que veut dire ce non-rejet. L'étude dit ce que vaut le test sur nos données ; elle ne prouve pas que le modèle est vrai.
+
+## A13. Asymétrie des chocs : NARDL {#sec-a13 .unnumbered}
+
+::: retour
+[↩ Retour au texte : conclusion, prolongements](#t-a13)
+:::
+
+**NARDL en niveau.** Suivant Shin, Yu et Greenwood-Nimmo (2014), le log du pétrole est remplacé par deux sommes cumulées : celle de ses hausses mensuelles et celle de ses baisses. L'AIC retient un `r ord_(asy$nardl$ordre)` ; avec quatre facteurs, les bornes du test sont plus hautes (`r fmt(asy$nardl$I0, 2)` et `r fmt(asy$nardl$I1, 2)` à 5 %). Avec F = `r fmt(asy$nardl$F, 2)`, `r switch(asy$nardl$verdict, non = "le test ne trouve pas de relation de long terme, comme pour le modèle symétrique : l'asymétrie de long terme n'est donc pas interprétée", indécis = "le test est indécis : l'asymétrie de long terme n'est pas interprétée", oui = paste0("le test trouve une relation de long terme ; le test d'égalité des effets de long terme des hausses et des baisses donne ", p_txt(asy$nardl$p_long_terme)))`. Les deux sommes cumulées sont très corrélées (VIF de `r fmt(asy$nardl$vif[["lwti_pos"]], 0)` et `r fmt(asy$nardl$vif[["lwti_neg"]], 0)`), ce qui rend leurs coefficients imprécis.
+
+**Asymétrie de court terme.** Dans le modèle en différences du rapport, nous coupons la variation du pétrole, puis celle du taux, en une partie positive (les hausses) et une partie négative (les baisses), avec les mêmes retards et les mêmes indicatrices. Un test de Wald vérifie si les deux parties ont les mêmes coefficients, à tous les retards du facteur (@tbl-asym).
+
+```{r}
+#| label: tbl-asym
+#| tbl-cap: "Hausses et baisses : effets de court terme dans le modèle en différences"
+asy_ct <- asy$court_terme
+tab_(data.frame(
+  Facteur = c(dlwti = "Pétrole (log)", dr10 = "Taux (points)")[asy_ct$facteur],
+  `Hausse` = fmt(asy_ct$hausse_mois0, 3), `Baisse` = fmt(asy_ct$baisse_mois0, 3),
+  `Symétrique (rapport)` = fmt(asy_ct$symetrique_mois0, 3),
+  `Égalité : F` = fmt(asy_ct$F, 2), `p` = pv(asy_ct$p), `p robuste` = pv(asy_ct$p_robuste),
+  check.names = FALSE), align = "lrrrrrr")
+```
+
+::: {.note-tableau}
+Coefficients du mois du choc. Le test d'égalité porte sur tous les retards du facteur ; « p robuste » : écarts-types robustes à l'hétéroscédasticité (HC1). Le coefficient d'une baisse multiplie une variation négative : pour une baisse de 10 % du pétrole, l'effet vaut environ −10 × le coefficient « Baisse », en points de logarithme. AIC du modèle symétrique : `r fmt(asy_ct$AIC_symetrique[1], 1)` ; des modèles asymétriques : `r liste_fr(fmt(asy_ct$AIC_asymetrique, 1))` (le plus petit est préféré).
+:::
+
+`r if (all(asy_ct$p >= 0.05)) "Aucune asymétrie n'est significative au seuil de 5 % : le modèle symétrique du rapport est conservé." else paste0("L'asymétrie est significative au seuil de 5 % pour ", liste_fr(c(dlwti = "le pétrole", dr10 = "le taux")[asy_ct$facteur[asy_ct$p < 0.05]]), " : hausses et baisses n'ont pas le même effet, ce que le modèle symétrique du rapport résume par un effet moyen.")`
+
+## A14. Causalité au sens de Granger {#sec-a14 .unnumbered}
+
+::: retour
+[↩ Retour au texte : conclusion, prolongements](#t-a14)
+:::
+
+Les séries étant I(1) sans relation de long terme, le test est mené dans un VAR en différences : les variations mensuelles d'ICLN, du pétrole, du taux et du Nasdaq, avec les `r length(cov_d)` indicatrices Covid comme variables exogènes. L'AIC retient `r nb_fr(gr$p)` retards. Pour chaque paire, l'hypothèse nulle est : « les variations passées de x n'aident pas à prévoir celles de y ». Les p-values viennent de la loi de Fisher et d'un bootstrap sous H0 (`r gr$B` tirages ; résidus du modèle sans x, multipliés au hasard par ±1).
+
+```{r}
+#| label: tbl-granger
+#| tbl-cap: "Tests de Granger dans le VAR en différences"
+noms_g <- c(dlclean = "ICLN", dlwti = "pétrole", dr10 = "taux", dlnasdaq = "Nasdaq")
+sens_g <- strsplit(gr$tab$sens, " => ")
+tab_(data.frame(
+  `Les variations passées de…` = noms_g[sapply(sens_g, `[`, 1)],
+  `…aident-elles à prévoir…` = noms_g[sapply(sens_g, `[`, 2)],
+  F = fmt(gr$tab$F, 2), `p (Fisher)` = pv(gr$tab$p_F), `p (bootstrap)` = pv(gr$tab$p_bootstrap),
+  check.names = FALSE), align = "llrrr")
+```
+
+**Lecture.** `r if (any(sig_g)) paste0("Au seuil de 5 % (bootstrap), ", liste_fr(txt_g[sig_g]), ".") else "Aucune paire n'est significative au seuil de 5 % (bootstrap)."` Il s'agit de prévisibilité au sens de Granger : un résultat significatif ne prouve pas une causalité économique.
+
+## A15. La base de données SQL sous Linux, pas à pas {#sec-a15 .unnumbered}
+
+::: retour
+[↩ Retour au texte : partie 3](#t-a15)
+:::
+
+```{r sql-outils}
+#| include: false
+# Code SQL lu dans les fichiers du dossier sql/ (blocs « -- nom : … ») et
+# résultats lus dans les tableaux écrits par R/08_sql.R : rien n'est recopié.
+bloc_sql_ <- function(fichier, nom) {
+  txt <- readLines(fichier, encoding = "UTF-8"); d <- grep("^-- nom : ", txt)
+  i <- d[sub("^-- nom : ", "", txt[d]) == nom]; fin <- if (any(d > i)) min(d[d > i]) - 1 else length(txt)
+  x <- txt[(i + 1):fin]; x <- x[!grepl("^\\s*--", x)]
+  while (length(x) && !nzchar(trimws(tail(x, 1)))) x <- head(x, -1)
+  cat("```sql\n", paste(x, collapse = "\n"), "\n```\n", sep = "")
+}
+sql_ <- function(n) read.csv(file.path("rapport/tableaux", paste0("tab_sql_", n, ".csv")),
+                             encoding = "UTF-8", stringsAsFactors = FALSE, check.names = FALSE)
+s_ctrl <- sql_("controles"); s_manq <- sql_("mois_manquants"); s_var <- sql_("variations_par_periode")
+s_cor <- sql_("correlations"); s_coef <- sql_("coefficients"); s_eff <- sql_("effets_cles")
+s_stress <- sql_("stress_taux"); s_mc <- sql_("monte_carlo")
+sortie_psql_ <- readLines("sql/sortie_psql.txt", encoding = "UTF-8")
+```
+
+**Pourquoi une base SQL ?** Le classeur Excel `data/base_projet.xlsx` reste la seule source des données. La base PostgreSQL en est une copie, qui sert à trois choses : contrôler les données avec des requêtes (mois manquants, doublons, valeurs vides), les interroger avant le modèle (que se passe-t-il pendant les chocs ?) et faire circuler données et résultats entre Linux et R, comme dans le support de cours. Le parcours compte huit étapes : quatre dans le terminal Linux avec `psql`, quatre dans R avec les packages DBI et RPostgres.
+
+**Le vocabulaire en cinq mots.** Une *base de données* range des *tables* ; une table est un tableau dont chaque *ligne* est une observation (ici un mois) et chaque *colonne* une variable (ici une série), avec un *type* fixé à l'avance (texte, nombre). Une *requête* est une phrase en langage SQL qui demande quelque chose à la base : créer une table (`CREATE TABLE`), la remplir (`\copy`), la lire (`SELECT … FROM …`). PostgreSQL est le *serveur* qui garde la base ; `psql` est le terminal où l'on tape les requêtes, et l'invite `postgres=#` signale qu'il attend une commande. Les captures d'écran qui suivent montrent chaque étape telle qu'elle a été faite sur l'ordinateur de Farès, sous WSL (Ubuntu) et PostgreSQL 18.
+
+| Étape | Où | Ce que l'on fait | Commande ou fichier |
+|---|---|---|---|
+| 1 | R | Écrire les fichiers CSV à charger | `Rscript R/08_sql.R --exporter` |
+| 2 | Linux | Créer les tables | `sql/01_creer_tables.sql` |
+| 3 | Linux | Les remplir avec `\copy` | `sql/02_charger.sql` |
+| 4 | Linux | Contrôler la qualité des données | `sql/03_controles.sql` |
+| 5 | R | Se connecter, lister et lire les tables | `dbConnect()`, `dbListTables()`, `dbReadTable()` |
+| 6 | R | Vérifier la base et ré-estimer le modèle à partir d'elle | `R/08_sql.R` |
+| 7 | R | Écrire les résultats du modèle dans la base | `dbWriteTable()` |
+| 8 | R et SQL | Interroger données et résultats | `sql/04_analyses.sql` |
+
+: Les huit étapes du parcours SQL {#tbl-sql-etapes}
+
+**Étapes 2 à 4 : dans le terminal Linux.** Sous Windows, le terminal Linux est celui de WSL (Ubuntu). On installe PostgreSQL une fois, on démarre le serveur, puis on lance les trois fichiers SQL depuis le dossier du projet. `charger_base.sh` les enchaîne et garde la trace de ce que `psql` affiche (`sql/sortie_psql.txt`).
+
+```bash
+sudo apt install postgresql postgresql-contrib     # une seule fois
+sudo service postgresql start                      # démarre le serveur
+cd /mnt/c/Users/<vous>/Documents/clean-energy-ardl # le dossier du projet
+Rscript R/08_sql.R --exporter                      # étape 1
+bash sql/charger_base.sh                           # étapes 2 à 4 : sudo -u postgres psql -f …
+```
+
+*Étape 2, créer les tables.* Une table est un tableau dont chaque colonne a un type fixé à l'avance : `TEXT` pour le mois, `NUMERIC` pour les prix, `SMALLINT` pour les indicatrices Covid. `PRIMARY KEY` fait du mois l'identifiant de chaque ligne : la base refusera un mois en double. La table `base_projet` a les `r ncol(dfull)` colonnes du classeur ; en voici le début :
+
+```{r}
+#| echo: false
+#| results: asis
+x_ <- readLines("sql/01_creer_tables.sql", encoding = "UTF-8")
+i_ <- grep("^CREATE TABLE base_projet", x_)
+cat("```sql\n", paste(c(x_[i_:(i_ + 5)], "  -- … logarithmes et 16 indicatrices Covid (c2020m03_l … c2021m06_l)", ");"), collapse = "\n"), "\n```\n", sep = "")
+```
+
+Concrètement, on ouvre le terminal Linux (`wsl` dans PowerShell), puis `psql` sous l'utilisateur administrateur de PostgreSQL : `sudo -u postgres psql`. On y tape la requête `CREATE TABLE base_projet ( … );` : chaque ligne entre les parenthèses déclare une colonne, son nom puis son type ; les virgules séparent les colonnes et le point-virgule final envoie la requête. PostgreSQL répond `CREATE TABLE` : la table existe, vide (@fig-sql-1 et @fig-sql-2). Dans cette session, toutes les colonnes de nombres, indicatrices comprises, sont déclarées `NUMERIC` ; le fichier `sql/01_creer_tables.sql` déclare les indicatrices en `SMALLINT` (entier court), plus économe : les valeurs 0 et 1 sont les mêmes.
+
+![Étape 2 dans le terminal : connexion à PostgreSQL (`sudo -u postgres psql`), puis début de la requête `CREATE TABLE base_projet` : le mois, les séries en niveau, puis en log. Le mot de passe demandé par `sudo` ne s'affiche jamais à l'écran.](figures/capture_sql_1.png){#fig-sql-1 width=78%}
+
+![Étape 2, suite : les indicatrices Covid (10 pour la fenêtre courte, 16 pour la fenêtre longue du modèle), la parenthèse et le point-virgule qui envoient la requête, puis la réponse de PostgreSQL, `CREATE TABLE`.](figures/capture_sql_2.png){#fig-sql-2 width=78%}
+
+*Étape 3, remplir les tables.* `\copy` est la commande du cours : elle lit un fichier CSV sur l'ordinateur et l'envoie dans la table. `HEADER true` indique que la première ligne donne les noms des colonnes ; `NULL 'NA'` transforme les valeurs manquantes de R en valeurs vides SQL. La requête qui suit affiche les cinq premières lignes, avec `ORDER BY` (trier) et `LIMIT` (garder les premières). Voici ce que `psql` répond, tel quel (nombres à l'anglaise) :
+
+```{r}
+#| echo: false
+#| results: asis
+bloc_sql_("sql/02_charger.sql", "copier")
+a_ <- grep("^SELECT mois, ROUND\\(clean, 2\\) AS icln, wti", sortie_psql_)[1]
+b_ <- grep("^\\(5 rows\\)", sortie_psql_); b_ <- b_[b_ > a_][1]
+cat("```text\n", paste(sortie_psql_[a_:b_], collapse = "\n"), "\n```\n", sep = "")
+```
+
+Sur l'ordinateur de Farès, la commande s'écrit avec le chemin complet du fichier CSV, vu depuis Linux (le disque `C:` de Windows devient `/mnt/c/`), et sans l'option `NULL 'NA'`, inutile ici : le fichier ne contient aucune valeur manquante. La réponse `COPY 220` dit que 220 lignes ont été chargées : autant que de mois dans le classeur Excel, de juillet 2008 à octobre 2026 (@fig-sql-3). La requête `SELECT mois, clean, wti, r10, nasdaq FROM base_projet ORDER BY mois LIMIT 5;` se lit comme une phrase : « choisis (`SELECT`) ces cinq colonnes dans (`FROM`) la table, trie-les par mois (`ORDER BY`) et garde les cinq premières lignes (`LIMIT 5`) ». Les valeurs affichées sont celles du classeur : 33,75 $ pour ICLN en juillet 2008, 133,37 $ pour le baril (@fig-sql-4).
+
+![Étape 3 : chargement du fichier `data/base_projet.csv` dans la table avec `\copy` ; `COPY 220` = 220 lignes chargées, une par mois.](figures/capture_sql_3.png){#fig-sql-3 width=100%}
+
+![Étape 3 : les cinq premiers mois de la table, relus en SQL. Les nombres sont écrits à l'anglaise (point décimal) et avec toutes leurs décimales.](figures/capture_sql_4.png){#fig-sql-4 width=80%}
+
+*Étape 4, contrôler.* Avant l'économétrie, trois requêtes vérifient la base. `COUNT(*)` compte les lignes et `COUNT(DISTINCT mois)` les mois différents : `r s_ctrl$lignes` lignes pour `r s_ctrl$mois_distincts` mois, donc aucun doublon, de `r s_ctrl$premier_mois` à `r s_ctrl$dernier_mois`. `COUNT(colonne)` ignore les valeurs vides : il y en a `r s_ctrl$icln_vides + s_ctrl$petrole_vides + s_ctrl$taux_vides + s_ctrl$nasdaq_vides` dans les quatre séries du modèle. Enfin, la série ne doit pas avoir de trou : `generate_series()` fabrique tous les mois de la période et une jointure `LEFT JOIN` garde ceux qui manquent dans la base. Résultat : `r s_manq$mois_manquants` mois manquant.
+
+```{r}
+#| echo: false
+#| results: asis
+bloc_sql_("sql/03_controles.sql", "mois_manquants")
+```
+
+**Étapes 5 et 6 : dans R.** R se connecte à la base exactement comme dans le cours, puis lit la table entière. Le mot de passe est lu dans une variable d'environnement (`PGPASSWORD`) ou demandé dans une fenêtre : il n'est écrit dans aucun fichier.
+
+```r
+library(DBI); library(RPostgres)
+con <- dbConnect(RPostgres::Postgres(), dbname = "postgres", host = "localhost",
+                 port = 5432, user = "postgres", password = Sys.getenv("PGPASSWORD"))
+dbListTables(con)                                  # les tables de la base
+base_sql <- dbReadTable(con, "base_projet")        # la table, en data.frame
+```
+
+Ligne par ligne : `dbConnect()` ouvre la connexion (nom de la base, ordinateur `localhost`, port 5432, utilisateur) ; dans RStudio, `rstudioapi::askForPassword()` demande le mot de passe dans une fenêtre, sans l'écrire nulle part (@fig-sql-5). `dbListTables()` liste les tables de la base : `base_projet`, et `effets_cumules`, écrite par R à l'étape 7. `dbReadTable()` rapatrie la table entière dans un `data.frame` de R, et `head()` en affiche les premières lignes : ce sont les mêmes valeurs que dans `psql` et dans le classeur (@fig-sql-6). La boucle est bouclée : Excel → CSV → PostgreSQL → R.
+
+![Étapes 5 et 6 dans RStudio : connexion à la base (le mot de passe est demandé dans une fenêtre, jamais écrit), liste des tables, lecture de `base_projet`.](figures/capture_sql_5.png){#fig-sql-5 width=80%}
+
+![Étape 6 : les premières lignes de la table relue par R ; ICLN, pétrole, taux et Nasdaq ont les mêmes valeurs qu'en SQL (@fig-sql-4) et que dans le classeur.](figures/capture_sql_6.png){#fig-sql-6 width=65%}
+
+Deux vérifications suivent. La base relue est identique au classeur Excel, au milliardième près. Surtout, le modèle en différences ré-estimé **à partir des seules données lues dans PostgreSQL** donne les mêmes coefficients que le script du rapport (@tbl-sql-coef) : la base SQL peut nourrir toute l'étude.
+
+```{r}
+#| label: tbl-sql-coef
+#| tbl-cap: "Modèle en différences : coefficients du script du rapport et coefficients ré-estimés à partir de la base PostgreSQL"
+tab_(data.frame(Terme = s_coef$terme, `Script du rapport` = fmt(s_coef$script_rapport, 4),
+                `Base SQL` = fmt(s_coef$base_sql, 4), check.names = FALSE), align = "lrr")
+```
+
+::: {.note-tableau}
+Mêmes `r Dd_n_ <- jsonlite::fromJSON("site_data/coefficients.json")$differences$n_obs; Dd_n_` observations ; écarts `r if (max(s_coef$ecart) < 1e-8) "inférieurs à 10^-8^" else paste0("d'au plus ", fmt(max(s_coef$ecart) * 1e8, 1), " × 10^-8^")`, dus à l'arrondi des coefficients enregistrés. Les 16 indicatrices Covid sont estimées mais non montrées.
+:::
+
+**Étape 7 : des résultats de R vers la base.** `dbWriteTable()` écrit un tableau R dans PostgreSQL : les effets cumulés de 0 à 24 mois avec leurs intervalles (`effets_cumules`), les coefficients (`coefficients_modele`) et les quantiles de la simulation Monte-Carlo (`monte_carlo`). Les résultats du modèle deviennent ainsi interrogeables en SQL.
+
+**Étape 8 : interroger en SQL.** Avant le modèle, une requête décrit ce qui se passe pendant les chocs (@tbl-sql). `LAG()` donne la valeur du mois précédent, d'où la variation d'un mois à l'autre ; une sous-requête rattache chaque mois au choc qui le contient (`BETWEEN`) ; `GROUP BY` calcule une moyenne par période.
+
+```{r}
+#| echo: false
+#| results: asis
+bloc_sql_("sql/04_analyses.sql", "variations_par_periode")
+```
+
+```{r}
+#| label: tbl-sql
+#| tbl-cap: "Variation mensuelle moyenne pendant les chocs étudiés (requête SQL sur la base PostgreSQL)"
+tab_(data.frame(Période = s_var$periode, Mois = s_var$n_mois,
+                `ICLN (%)` = fmt(s_var$icln_pct, 2), `Pétrole (%)` = fmt(s_var$petrole_pct, 2),
+                `Taux (points)` = fmt(s_var$taux_points, 3), `Nasdaq (%)` = fmt(s_var$nasdaq_pct, 2),
+                check.names = FALSE), align = "lrrrrr")
+```
+
+::: {.note-tableau}
+Variation du logarithme × 100, d'un mois à l'autre. Un mois de 2022 à la fois pétrolier et de taux est compté comme choc de taux. Statistiques descriptives : ce ne sont pas des effets du modèle.
+:::
+
+La fonction `CORR()` de PostgreSQL donne la corrélation des variations mensuelles d'ICLN, hors Covid, avec le pétrole (`r fmt(s_cor$avec_petrole, 2)`), le taux (`r fmt(s_cor$avec_taux, 2)`) et le Nasdaq (`r fmt(s_cor$avec_nasdaq, 2)`). Une corrélation simple mélange tous les facteurs et ignore les retards : c'est pourquoi le modèle ARDL est nécessaire pour mesurer l'effet propre de chaque choc. Sur les résultats écrits à l'étape 7, SQL retrouve enfin les chiffres du rapport : `r sgn(s_eff$effet_pct[2])` % à un mois pour +1 point de taux, `r sgn(s_eff$effet_pct[1])` % à un an pour +10 % de pétrole. Une dernière requête refait le stress test en multipliant les effets par des paliers fabriqués avec `generate_series()` : pour +1 point, la perte à un mois sur 10 M$ est de `r fmt(s_stress$perte_dollars[s_stress$hausse_points == 1], 0)` $, comme au @tbl-stress.
+
+**Reproduire.** Le dossier `sql/` contient les quatre fichiers commentés ligne à ligne et `charger_base.sh` ; `sql/LISEZMOI_SQL.md` décrit chaque étape, les résultats attendus et les erreurs courantes. Testé avec PostgreSQL 18 ; les requêtes n’utilisent que des fonctions présentes dans toutes les versions récentes (14 et plus, celles qu’installe `apt` sous Ubuntu).
+

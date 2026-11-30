@@ -1,0 +1,5 @@
+"periode","n_mois","icln_pct","petrole_pct","taux_points","nasdaq_pct"
+"Choc de taux",25,-0.29,0.31,0.157,0.34
+"Choc pétrolier",27,-4.39,-8.5,-0.081,-1.37
+"Covid",16,3.47,2.16,0.001,2.52
+"Hors chocs",151,-0.01,1.06,-0.004,1.55

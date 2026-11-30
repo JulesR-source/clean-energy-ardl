@@ -11,13 +11,13 @@ le taux du Trésor américain à 10 ans et le Nasdaq, de juillet 2008 à octobre
 | | Où |
 |---|---|
 | Rapport final (PDF, 76 pages, annexes A1 à A15) | [`rapport/rapport.pdf`](rapport/rapport.pdf) |
-| Rapport, version web | LIEN_WEB_A_AJOUTER |
-| Site et simulateur de chocs | LIEN_SITE_A_AJOUTER (page autonome : [`site/index.html`](site/index.html)) |
-| Tableau de bord mensuel | LIEN_TDB_A_AJOUTER (page autonome : [`docs/tableau-de-bord/index.html`](docs/tableau-de-bord/index.html)) |
+| Rapport, version web | <https://julesr-source.github.io/clean-energy-ardl/> |
+| Site et simulateur de chocs | <https://julesr-source.github.io/clean-energy-ardl/site/> (page autonome : [`site/index.html`](site/index.html)) |
+| Tableau de bord mensuel | <https://julesr-source.github.io/clean-energy-ardl/tableau-de-bord/> (page autonome : [`docs/tableau-de-bord/index.html`](docs/tableau-de-bord/index.html)) |
 | Script R qui produit tous les chiffres, tableaux et figures | [`R/script_rapport.R`](R/script_rapport.R) |
 | Base de données (Excel, source unique du projet) | [`data/base_projet.xlsx`](data/base_projet.xlsx) |
 | La partie SQL, pas à pas | [section ci-dessous](#la-partie-sql-pas-à-pas) et [`sql/LISEZMOI_SQL.md`](sql/LISEZMOI_SQL.md) |
-| Dépôts du projet | GitHub : LIEN_GITHUB_A_AJOUTER · GitLab : LIEN_GITLAB_A_AJOUTER |
+| Dépôts du projet | GitHub : <https://github.com/JulesR-source/clean-energy-ardl> · GitLab : <https://gitlab.com/JulesR-source/clean-energy-ardl> |
 
 ## Question et résultats principaux
 

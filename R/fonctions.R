@@ -2,18 +2,17 @@
 # R/fonctions.R
 # Fonctions communes du projet ARDL « Clean Energy »
 #
-# Responsable : Jules (données, code et reproductibilité)
 # Utilisé par : R/script_rapport.R (le rapport) et R/01 à 05 (tableau de bord)
 #
 # Pourquoi un fichier de fonctions ? Le rapport et le tableau de bord doivent
-# donner EXACTEMENT les mêmes chiffres (partie 0.3). Si les deux
+# donner EXACTEMENT les mêmes chiffres. Si les deux
 # appellent les mêmes fonctions, ils ne peuvent pas diverger.
 #
 # Sommaire
 #   1. Outils généraux (cache)
-#   2. Collecte et préparation des données           (4.5)
+#   2. Collecte et préparation des données
 #   3. Statistiques descriptives
-#   4. Style graphique commun et figures en niveau    (7.2)
+#   4. Style graphique commun et figures en niveau
 #   5. Outils de modèle (formule, équilibre, prévision dynamique)
 #   6. Tableau de robustesse
 #   7. Effets de court terme sur fenêtre glissante
@@ -83,7 +82,7 @@ telecharger <- function(code, src, from = "2008-06-01", essais = 3) {
 }
 
 # mois_complets() : ne garde que les mois terminés.
-# Le mois en cours est incomplet : sa moyenne serait fausse (4.1).
+# Le mois en cours est incomplet : sa moyenne serait fausse.
 mois_complets <- function(x) {
   x[zoo::index(x) < zoo::as.yearmon(Sys.Date())]
 }
@@ -260,7 +259,7 @@ lire_base_csv <- function(fichier = "data/base_projet.csv") {
 
 
 # -----------------------------------------------------------------------------
-# 3. STATISTIQUES DESCRIPTIVES (cours de finance chapitre 2)
+# 3. STATISTIQUES DESCRIPTIVES
 # -----------------------------------------------------------------------------
 
 # max_drawdown() : plus forte baisse entre un sommet et le creux qui suit.
@@ -310,7 +309,7 @@ stats_desc <- function(dfull) {
 }
 
 # tableau_variables() : tableau « définition, source, code, unité,
-# transformation, signe attendu » pour la partie Données (livrable étape 1).
+# transformation, signe attendu » pour la partie Données du rapport.
 # `noms_dum` : les indicatrices Covid DU MODÈLE (16 mois, de c2020m03_l à
 # c2021m06_l, avec la fenêtre longue). La ligne du tableau est construite à
 # partir de ces noms : elle ne peut plus diverger du modèle.

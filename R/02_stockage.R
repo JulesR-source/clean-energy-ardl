@@ -1,9 +1,8 @@
 # =============================================================================
-# R/02_stockage.R : tableau de bord, étape 2 (partie 4.2)
+# R/02_stockage.R : tableau de bord, étape 2
 # Ajoute les nouveaux mois à la base historique data/base.csv.
 # Les mois déjà présents ne changent que si la source les a révisés (FRED
 # révise parfois) : chaque révision est consignée dans data/revisions.csv.
-# Responsable : Jules
 # =============================================================================
 source("R/fonctions.R", encoding = "UTF-8")
 noms <- SERIES_PROJET$nom

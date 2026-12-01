@@ -1,5 +1,5 @@
 # =============================================================================
-# CAUSALITÉ AU SENS DE GRANGER                      (Farès)
+# CAUSALITÉ AU SENS DE GRANGER
 # =============================================================================
 # Question : les variations passées du pétrole, du taux ou du Nasdaq aident-
 # elles à prévoir celles d'ICLN (et l'inverse) ? C'est de la PRÉVISIBILITÉ,
@@ -9,7 +9,7 @@
 #    sur un VAR en DIFFÉRENCES (variations mensuelles), ce qui rend le test
 #    F valide (sinon, il faudrait Toda-Yamamoto) ;
 #  - mêmes 16 indicatrices Covid que le rapport, comme variables exogènes ;
-#  - p-values par bootstrap sous H0 (chapitre 5 du cours), en plus du F.
+#  - p-values par bootstrap sous H0, en plus du F.
 # Lancement : source("R/granger.R", encoding = "UTF-8")
 # Résultat : data/granger.rds, lu par l'annexe A14 du rapport.
 # =============================================================================

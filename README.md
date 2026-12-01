@@ -1,43 +1,26 @@
-# Les énergies propres face aux chocs pétroliers et aux chocs de taux
+# clean-energy-ardl
 
-Projet d'économétrie des séries temporelles · M1 FRD · Université Catholique de Lille · 2026
-**Auteurs : Jules Richez, Farès Bentrari et Zakaria Dona-Erie**
-
+Projet d'économétrie des séries temporelles (M1 FRD, Université Catholique de Lille) :
+**Les actions des énergies propres face aux chocs pétroliers et aux chocs de taux.**
 Analyse ARDL de l'ETF ICLN (indice S&P Global Clean Energy) expliqué par le pétrole WTI,
-le taux du Trésor américain à 10 ans et le Nasdaq, de juillet 2008 à octobre 2026 (220 mois).
+le taux du Trésor à 10 ans et le Nasdaq, de juillet 2008 au dernier mois complet.
 
-## À consulter
+**Résultat principal.** Le test aux bornes de Pesaran, Shin et Smith (2001) ne trouve pas
+de relation de long terme au seuil de 5 %. Le modèle interprété est donc le **modèle ARDL
+en différences** : il mesure les effets de court terme des chocs (jusqu'à 24 mois), pas un
+équilibre. La stabilité (fenêtre glissante, test de rupture supF) et la prévision hors
+échantillon portent aussi sur ce modèle (annexes A3 et A5). Le modèle en niveau ne sert
+qu'au test aux bornes et à des mesures descriptives (annexe A4 du rapport).
 
-| | Où |
+## En ligne
+
+| Support | Adresse |
 |---|---|
-| Rapport final (PDF, 76 pages, annexes A1 à A15) | [`rapport/rapport.pdf`](rapport/rapport.pdf) |
-| Rapport, version web | <https://julesr-source.github.io/clean-energy-ardl/> |
-| Site et simulateur de chocs | <https://julesr-source.github.io/clean-energy-ardl/site/> (page autonome : [`site/index.html`](site/index.html)) |
-| Tableau de bord mensuel | <https://julesr-source.github.io/clean-energy-ardl/tableau-de-bord/> (page autonome : [`docs/tableau-de-bord/index.html`](docs/tableau-de-bord/index.html)) |
-| Script R qui produit tous les chiffres, tableaux et figures | [`R/script_rapport.R`](R/script_rapport.R) |
-| Base de données (Excel, source unique du projet) | [`data/base_projet.xlsx`](data/base_projet.xlsx) |
-| La partie SQL, pas à pas | [section ci-dessous](#la-partie-sql-pas-à-pas) et [`sql/LISEZMOI_SQL.md`](sql/LISEZMOI_SQL.md) |
-| Dépôts du projet | GitHub : <https://github.com/JulesR-source/clean-energy-ardl> · GitLab : <https://gitlab.com/JulesR-source/clean-energy-ardl> |
-
-## Question et résultats principaux
-
-**Question.** Dans quelle mesure les actions des énergies propres réagissent-elles aux chocs
-pétroliers et aux chocs de taux, une fois pris en compte le marché des valeurs technologiques ?
-
-| | Résultat |
-|---|---|
-| Relation de long terme | **Non** : test aux bornes de Pesaran, Shin et Smith (2001), F = 2,39 < borne I(0) 3,22 |
-| Modèle interprété | ARDL(3,0,2,1) en différences (effets de court terme) |
-| Nasdaq +10 % | +9,4 % sur ICLN le mois même |
-| Taux à 10 ans +1 point | −6,2 % en un mois (comme une obligation de duration 6 ans), non significatif au-delà |
-| Pétrole +10 % | +1,5 % au bout d'un an |
-| Diagnostics | R² = 0,65 ; pas d'autocorrélation (Breusch-Godfrey(12) p = 0,11) ; normalité, homoscédasticité, ARCH et RESET non rejetés ; CUSUM et CUSUMSQ dans les bornes |
-| Stabilité | rupture détectée vers août 2012 (supF p = 0,012) |
-
-En bref : ICLN se comporte d'abord comme une valeur technologique ; son risque de taux est
-fort mais bref, et le pétrole joue un rôle positif mais secondaire. Prolongements en annexe :
-puissance du test aux bornes par Monte-Carlo (A12), asymétrie des chocs (A13), causalité de
-Granger (A14), base SQL (A15).
+| Rapport (version web) | https://julesr-source.github.io/clean-energy-ardl/ |
+| Rapport (PDF) | https://julesr-source.github.io/clean-energy-ardl/rapport.pdf |
+| Site et simulateur de chocs | https://julesr-source.github.io/clean-energy-ardl/site/ |
+| Simulation Monte-Carlo (site) | https://julesr-source.github.io/clean-energy-ardl/site/#monte-carlo |
+| Tableau de bord mensuel | https://julesr-source.github.io/clean-energy-ardl/tableau-de-bord/ |
 
 ## Lancer le projet (dans RStudio)
 
@@ -153,62 +136,6 @@ Le mot de passe est lu dans `PGPASSWORD` ou demandé à l'écran : jamais écrit
 | `sql/charger_base.sh` | Étapes 2-4 avec `psql` ; trace dans `sql/sortie_psql.txt` |
 | `R/08_sql.R` | Étapes 1 et 5-8 ; tableaux `rapport/tableaux/tab_sql_*.csv` (annexe A15) |
 
-## La partie SQL pas à pas
-
-**Pourquoi du SQL ?** Le classeur Excel `data/base_projet.xlsx` contient les 220 mois de
-données. On le range aussi dans une **base de données PostgreSQL**, sous Linux (WSL), pour
-le contrôler et l'interroger avec le langage SQL, puis on le relit depuis R, comme dans le
-cours. Le classeur reste la source : la base SQL en est une copie, vérifiée par R. Le détail
-complet est dans l'annexe A15 du rapport et dans [`sql/LISEZMOI_SQL.md`](sql/LISEZMOI_SQL.md).
-Les captures ci-dessous viennent de l'exécution réelle (dossier [`sql/captures/`](sql/captures)).
-
-Les numéros d'étapes sont ceux de l'annexe A15 (huit étapes ; l'étape 1, dans R, écrit le
-fichier CSV à charger : `Rscript R/08_sql.R --exporter`).
-
-**Étape 2 · Ouvrir PostgreSQL et créer la table.** Depuis le terminal Linux, `sudo -u postgres psql` ouvre
-la console SQL (invite `postgres=#`). Puis `CREATE TABLE base_projet ( … )` crée une table
-vide : une colonne par variable, avec son type (`TEXT` pour le mois, qui sert de clé
-primaire, c'est-à-dire d'identifiant unique de chaque ligne ; `NUMERIC` pour les nombres).
-
-![Connexion à PostgreSQL et début de CREATE TABLE](sql/captures/capture_sql_1.png)
-
-La suite de la commande déclare les
-indicatrices Covid (une colonne par mois, valeur 0 ou 1). PostgreSQL répond `CREATE TABLE`.
-
-![Suite de CREATE TABLE : indicatrices Covid](sql/captures/capture_sql_2.png)
-
-**Étape 3 · Remplir la table, puis la lire.** `\copy base_projet FROM '…/data/base_projet.csv' WITH
-(FORMAT csv, HEADER true, DELIMITER ',')` lit le fichier CSV (copie du classeur) et
-l'envoie dans la table ; `HEADER true` signale que la première ligne contient les noms
-des colonnes. La réponse `COPY 220` confirme que les 220 mois sont chargés.
-
-![Chargement : COPY 220](sql/captures/capture_sql_3.png)
-
-`SELECT mois, clean, wti, r10, nasdaq FROM base_projet
-ORDER BY mois LIMIT 5;` affiche cinq colonnes (`SELECT … FROM`), triées par mois
-(`ORDER BY`), en ne gardant que les cinq premières lignes (`LIMIT 5`) : ce sont bien les
-valeurs du classeur (33,75 $ pour ICLN en juillet 2008).
-
-![SELECT des cinq premiers mois](sql/captures/capture_sql_4.png)
-
-**Étape 4 · Contrôler la qualité** (`sql/03_controles.sql`) : `COUNT(*)` compte les lignes
-(220), `COUNT(DISTINCT mois)` vérifie qu'aucun mois n'est en double, et `generate_series`
-fabrique tous les mois de la période pour repérer, avec un `LEFT JOIN`, ceux qui
-manqueraient : 0 mois manquant.
-
-**Étapes 5 et 6 · Relire la base depuis R.** `dbConnect()` (packages DBI et RPostgres)
-ouvre la connexion ; le mot de passe est demandé à l'écran, jamais écrit dans un fichier.
-`dbListTables()` liste les tables, `dbReadTable()` rapatrie la table dans R.
-
-![Connexion depuis R](sql/captures/capture_sql_5.png)
-
-![Les premières lignes relues dans R](sql/captures/capture_sql_6.png)
-
-**Étapes 6 à 8.** `R/08_sql.R` vérifie que la base est identique au classeur, ré-estime le modèle
-à partir de la base (mêmes coefficients), écrit les résultats dans la base
-(`dbWriteTable()`) et lance les requêtes de `sql/04_analyses.sql` (contrôles, variations
-pendant les chocs, corrélations, stress test).
-
 ## Publication : GitHub Pages et Netlify
 
 Après la compilation finale du rapport, `source("R/07_publier.R")` remplit `docs/` :
@@ -224,27 +151,27 @@ version web du rapport, PDF, site et tableau de bord.
 
 ## Organisation
 
-| Dossier ou fichier | Contenu | Auteur |
-|---|---|---|
-| `R/fonctions.R` | Fonctions communes (données, graphiques, robustesse, prévision, décomposition mensuelle) | Jules |
-| `R/fonctions_econometrie.R` | Stationnarité, diagnostics, CUSUM, écarts-types robustes, effets cumulés, bootstrap | Farès |
-| `R/script_rapport.R` | Script de référence ; sections 0-2 et 8-9 (Jules), 3-7 (Farès, puis Zakaria pour l'interprétation) | Les trois, intégré par Jules |
-| `R/01_collecte.R` … `R/05_signal.R` | Chaîne du tableau de bord mensuel | Jules |
-| `data/` | Classeur Excel source, copie CSV, coefficients du rapport, caches `.rds`, fichiers du tableau de bord | Jules |
-| `site_data/` | Exports lus par le site, décrits dans `site_data/LISEZMOI.md` | Jules |
-| `rapport/rapport.qmd` | Le rapport (parties 3 à 6.1 et annexes : Jules et Farès ; introduction, revue, 6.2, conclusion, références : Zakaria) | Les trois |
-| `rapport/mise-en-page/` | Mise en page du PDF (Typst, texte en noir), encadrés, typographie française, style de la version web | Zakaria |
-| `dashboard/index.qmd` | Le tableau de bord (2 pages : « Le mois », « Contrôles et méthode ») | Jules |
-| `.github/workflows/mensuel.yml` | Mise à jour mensuelle, prête mais non activée (lancement à la main) | Jules |
-| `site_web/`, `R/06_site.R`, `site/` | Site : sources, construction par R, page autonome et vérification | Jules |
-| `app.R`, `R/app_site.R`, `R/app_monte_carlo.R` | Applications Shiny : le site servi par R, la simulation Monte-Carlo en direct | Jules, Farès |
-| `sql/`, `R/08_sql.R` | Base PostgreSQL (support de cours) et lecture depuis R ; captures d'exécution dans `sql/captures/` | Jules, Farès |
-| `netlify.toml` | Publication de `docs/` sur Netlify | Jules |
-| `R/07_publier.R`, `docs/` | Version publiée (rapport web et PDF, site, tableau de bord), servie telle quelle par GitHub Pages ou Netlify | Jules |
-| `R/mc_bounds_test.R`, `mc/` | Étude Monte-Carlo du test aux bornes (annexe A12) : `source("R/mc_bounds_test.R")`, environ 15 minutes sur 8 cœurs | Farès |
-| `R/nardl_asymetrie.R` | Asymétrie des chocs : NARDL et modèle en différences (annexe A13) → `data/asymetrie.rds` | Farès |
-| `R/granger.R` | Causalité de Granger dans un VAR en différences (annexe A14) → `data/granger.rds` | Farès |
-| `R/09_composition_icln.R` | Mise à jour de la composition d'ICLN affichée par le site | Jules |
+| Dossier ou fichier | Contenu |
+|---|---|
+| `R/fonctions.R` | Fonctions communes (données, graphiques, robustesse, prévision, décomposition mensuelle) |
+| `R/fonctions_econometrie.R` | Stationnarité, diagnostics, CUSUM, écarts-types robustes, effets cumulés, bootstrap |
+| `R/script_rapport.R` | Script de référence : données, graphiques, économétrie, chocs en dollars, robustesse, exports |
+| `R/01_collecte.R` … `R/05_signal.R` | Chaîne du tableau de bord mensuel |
+| `data/` | Classeur Excel source, copie CSV, coefficients du rapport, caches `.rds`, fichiers du tableau de bord |
+| `site_data/` | Exports lus par le site, décrits dans `site_data/LISEZMOI.md` |
+| `rapport/rapport.qmd` | Le rapport (texte, appels au script R, annexes) |
+| `rapport/mise-en-page/` | Mise en page du PDF (Typst, texte en noir), encadrés, typographie française, style de la version web |
+| `dashboard/index.qmd` | Le tableau de bord (2 pages : « Le mois », « Contrôles et méthode ») |
+| `.github/workflows/mensuel.yml` | Mise à jour mensuelle, prête mais non activée (lancement à la main) |
+| `site_web/`, `R/06_site.R`, `site/` | Site : sources, construction par R, page autonome et vérification |
+| `app.R`, `R/app_site.R`, `R/app_monte_carlo.R` | Applications Shiny : le site servi par R, la simulation Monte-Carlo en direct |
+| `sql/`, `R/08_sql.R` | Base PostgreSQL (support de cours) et lecture depuis R |
+| `netlify.toml` | Publication de `docs/` sur Netlify |
+| `R/07_publier.R`, `docs/` | Version publiée (rapport web et PDF, site, tableau de bord), servie telle quelle par GitHub Pages ou Netlify |
+| `R/mc_bounds_test.R`, `mc/` | Étude Monte-Carlo du test aux bornes (annexe A12) : `source("R/mc_bounds_test.R")`, environ 15 minutes sur 8 cœurs |
+| `R/nardl_asymetrie.R` | Asymétrie des chocs : NARDL et modèle en différences (annexe A13) → `data/asymetrie.rds` |
+| `R/granger.R` | Causalité de Granger dans un VAR en différences (annexe A14) → `data/granger.rds` |
+| `R/09_composition_icln.R` | Mise à jour de la composition d'ICLN affichée par le site |
 
 ## Reproductibilité
 

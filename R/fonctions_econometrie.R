@@ -1,9 +1,9 @@
 # =============================================================================
 # R/fonctions_econometrie.R
-# Fonctions de Farès (économètre) : stationnarité, diagnostics, CUSUM,
+# Fonctions économétriques : stationnarité, diagnostics, CUSUM,
 # écarts-types robustes, bootstrap.
 #
-# Ce fichier complète R/fonctions.R (Jules) sans le modifier. Il est chargé
+# Ce fichier complète R/fonctions.R sans le modifier. Il est chargé
 # par R/script_rapport.R juste après fonctions.R.
 #
 # Sommaire

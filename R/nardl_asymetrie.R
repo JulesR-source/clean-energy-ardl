@@ -1,5 +1,5 @@
 # =============================================================================
-# ASYMÉTRIE DES CHOCS : NARDL ET MODÈLE EN DIFFÉRENCES   (Farès)
+# ASYMÉTRIE DES CHOCS : NARDL ET MODÈLE EN DIFFÉRENCES
 # =============================================================================
 # Question : une hausse et une baisse du pétrole (ou du taux) ont-elles des
 # effets de même taille ? Deux étapes :

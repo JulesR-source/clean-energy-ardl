@@ -2,14 +2,14 @@
 # 06_site.R : CONSTRUCTION DU SITE ET DU SIMULATEUR DE CHOCS (annexe A11)
 # =============================================================================
 # Le site est un site statique : une page HTML, une feuille de style, un
-# script JavaScript (les calculs du simulateur, partie 6.3 du cahier des
-# charges) et les polices. Ses SOURCES sont dans site_web/ ; ce script R :
+# script JavaScript (les calculs du simulateur) et
+# les polices. Ses SOURCES sont dans site_web/ ; ce script R :
 #   1. lit les fichiers de site_data/ écrits par R/script_rapport.R (aucun
 #      résultat du site n'est tapé à la main ; seule la composition d'ICLN,
 #      site_data/composition_icln.json, vient d'un relevé daté sur iShares) ;
 #   2. écrit site_data/chocs.json (dates des chocs et de la période Covid) et,
 #      s'il n'existe pas encore, site_data/liens.json (liens et auteurs, à
-#      compléter par le groupe) ;
+#      compléter à la main) ;
 #   3. extrait du script R les morceaux de code montrés dans le site
 #      (« Voir le code R ») ;
 #   4. assemble site/index.html : UN SEUL fichier, tout intégré (styles,
@@ -45,7 +45,7 @@ ecrire_txt(toJSON(list(chocs = chocs,
                                     statut = "neutralisé par indicatrices, non étudié")),
                   dataframe = "rows", auto_unbox = TRUE, pretty = TRUE), "site_data/chocs.json")
 
-# liens.json : créé une seule fois, puis complété À LA MAIN par le groupe
+# liens.json : créé une seule fois, puis complété À LA MAIN
 # (lien du dépôt GitHub, noms). Les liens relatifs marchent tels quels une
 # fois docs/ en ligne (GitHub Pages ou Netlify). Un lien vide n'est pas affiché.
 if (!file.exists("site_data/liens.json"))
@@ -96,7 +96,7 @@ code <- Filter(Negate(is.null), list(
 
 # --- 3. Les données du site ----------------------------------------------------
 mult <- read.csv("site_data/multiplicateurs.csv")
-mult <- mult[, !grepl("^effet_", names(mult))]   # approximations : non affichées (cahier, 8)
+mult <- mult[, !grepl("^effet_", names(mult))]   # approximations : non affichées
 ser  <- series[, c("date", "clean", "wti", "r10", "nasdaq", "ajuste_1mois_dollars", "covid")]
 morceaux <- c(
   coef   = lire_txt("site_data/coefficients.json"),

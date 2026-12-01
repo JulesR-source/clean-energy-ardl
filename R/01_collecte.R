@@ -1,10 +1,9 @@
 # =============================================================================
-# R/01_collecte.R : tableau de bord, étape 1 (partie 4.1)
+# R/01_collecte.R : tableau de bord, étape 1
 # Télécharge les séries avec EXACTEMENT le code du rapport (R/fonctions.R) :
 # mêmes séries, moyennes mensuelles, prix ajustés, mois en cours exclu.
 # Si Yahoo ou FRED refuse la connexion, on garde la base précédente et on
 # l'écrit dans data/maj_statut.txt (affiché sur le tableau de bord).
-# Responsable : Jules
 # =============================================================================
 suppressPackageStartupMessages({library(quantmod); library(zoo)})
 source("R/fonctions.R", encoding = "UTF-8")

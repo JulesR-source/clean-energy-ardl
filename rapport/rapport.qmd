@@ -5,6 +5,7 @@ author:
   - Jules Richez
   - Farès Bentrari
   - Zakaria Dona-Erie
+  - Aymen Hambli
 # Informations de mise en page (en-tête des pages, note *)
 rubrique: "Article de recherche"
 revue-nom: "Projet ARDL"
@@ -64,13 +65,10 @@ source("R/script_rapport.R", encoding = "UTF-8")
 # Dépôts : tant qu'un lien vaut NA, la phrase qui le cite n'apparaît pas
 # (partie 3, annexe A7 et références) ; dès qu'il est rempli, elle apparaît.
 LIEN_DEPOT  <- "https://github.com/JulesR-source/clean-energy-ardl"  # dépôt GitHub, ex. "https://github.com/compte/clean-energy-ardl"
-LIEN_GITLAB <- "https://gitlab.com/JulesR-source/clean-energy-ardl"  # dépôt GitLab, ex. "https://gitlab.com/compte/clean-energy-ardl"
 LIEN_WEB    <- "https://julesr-source.github.io/clean-energy-ardl/"  # version web du rapport, ex. "https://compte.github.io/clean-energy-ardl/"
-# depots_() : « sur GitHub (lien) et sur GitLab (lien) », selon les liens remplis
+# depots_() : « sur GitHub (lien) » si le lien du dépôt est rempli
 depots_ <- function() {
-  d <- c(if (!is.na(LIEN_DEPOT)) paste0("sur GitHub (<", LIEN_DEPOT, ">)"),
-         if (!is.na(LIEN_GITLAB)) paste0("sur GitLab (<", LIEN_GITLAB, ">)"))
-  if (length(d) == 0) "" else paste(d, collapse = " et ")
+  if (is.na(LIEN_DEPOT)) "" else paste0("sur GitHub (<", LIEN_DEPOT, ">)")
 }
 # Site et tableau de bord : adresses publiques (Netlify ou GitHub Pages, voir
 # R/07_publier.R), par ex. "https://compte.github.io/clean-energy-ardl/site/".
@@ -78,8 +76,8 @@ depots_ <- function() {
 # l'annexe A11 apparaît dès que LIEN_SITE est rempli.
 LIEN_SITE  <- "https://julesr-source.github.io/clean-energy-ardl/site/"  # site et simulateur de chocs (annexe A11)
 LIEN_TDB   <- "https://julesr-source.github.io/clean-energy-ardl/tableau-de-bord/"  # tableau de bord mensuel (annexe A6)
-DATE_EN_LIGNE <- "2026-11-30"   # mise en ligne du tableau de bord
-DATE_SITE  <- "2026-11-30"      # mise en ligne de la version finale du site
+DATE_EN_LIGNE <- "2026-11-23"   # capture d'écran du tableau de bord (annexe A6)
+DATE_SITE  <- "2026-11-30"      # mise en ligne sur GitHub Pages (site, tableau de bord) et captures du site
 lien_ <- function(url, texte) if (is.na(url)) texte else
   paste0("[", texte, "](", url, ")")
 url_ <- function(url) if (is.na(url)) "" else paste0("<", url, ">")
@@ -103,7 +101,7 @@ liste_fr <- function(x) if (length(x) <= 1) x else
 nb_fr <- function(n) c("aucun", "un", "deux", "trois", "quatre", "cinq", "six",
                        "sept", "huit", "neuf", "dix")[n + 1]
 
-# Outils de Farès : p-values et phrases construites à partir des résultats
+# Outils : p-values et phrases construites à partir des résultats
 pv <- function(p) ifelse(p < 0.001, "< 0,001", formatC(p, format = "f", digits = 3, decimal.mark = ","))
 pv2 <- function(p) ifelse(p < 0.01, "< 0,01", formatC(p, format = "f", digits = 2, decimal.mark = ","))
 p_txt <- function(p) ifelse(p < 0.001, "p < 0,001", paste("p =", pv(p)))
@@ -132,7 +130,7 @@ noms_rob_txt <- c(reference = "référence", BIC = "BIC", covid_court = "Covid c
                   autre_periode = "autre période", cas2 = "cas 2", cours = "réglage du cours")
 ordre_txt <- function(o) gsub(",", ",\u00a0", o)          # "(2,1,3,3)" -> "(2, 1, 3, 3)"
 
-# Modèle en différences (Farès, section 6 bis du script)
+# Modèle en différences (section 6 bis du script)
 cd_ <- tab_coef_d; rownames(cd_) <- cd_$terme
 co  <- function(t) cd_[t, "estimation"]
 etoiles <- function(p) ifelse(p < 0.001, "***", ifelse(p < 0.01, "**", ifelse(p < 0.05, "*", "")))
@@ -152,7 +150,7 @@ rupture_ <- bp_d$supF_p < 0.05
 n_sig_taux <- sum(fen_d$taux_1_haut < 0)
 ecart08 <- 100 * (exp(df_est$lclean[1] - LT[1]) - 1)
 
-# --- Outils de Zakaria (parties 1, 6.2 et 7 ; objets de la section 7.5) ---
+# --- Outils des parties 1, 6.2 et 7 (objets de la section 7.5 du script) ---
 st_ <- function(s, h, col = "effet_pct") stress[stress$palier_points == s & stress$h == h, col]
 D1 <- -st_(1, 1)                       # perte exacte (%) à un mois pour +1 point
 r22 <- rejouer_2022; ctb <- r22$contributions_points
@@ -324,7 +322,7 @@ tab_(data.frame(
 
 **Ce que montrent les séries.** La @fig-series présente les séries dans leur unité réelle. ICLN culmine deux fois, à l'été 2008 et en janvier 2021, et chute après chacun de ces sommets ; le Nasdaq monte presque sans interruption ; le taux à 10 ans passe d'un creux de `r fmt(D_["r10", "minimum"], 2)` % (`r mois_fr(D_["r10", "mois_min"])`) à `r fmt(D_["r10", "maximum"], 2)` % (`r mois_fr(D_["r10", "mois_max"])`). Sur la période, ICLN a évolué entre `r fmt(D_["clean", "minimum"], 2)` $ (`r mois_fr(D_["clean", "mois_min"])`) et `r fmt(D_["clean", "maximum"], 2)` $ (`r mois_fr(D_["clean", "mois_max"])`) ; sa plus forte baisse d'un sommet au creux suivant atteint `r fmt(D_["clean", "max_drawdown_pct"])` %. Sa volatilité annualisée (`r fmt(D_["clean", "vol_annualisee_pct"])` %) est `r ifelse(D_["clean", "vol_annualisee_pct"] > D_["nasdaq", "vol_annualisee_pct"], "supérieure", "inférieure")` à celle du Nasdaq (`r fmt(D_["nasdaq", "vol_annualisee_pct"])` %), pour un rendement de `r fmt(D_["clean", "rdt_annualise_pct"])` % par an, contre `r sgn(D_["nasdaq", "rdt_annualise_pct"])` % pour le Nasdaq (statistiques détaillées en [annexe A1](#sec-a1)[]{#t-a1}).
 
-**Reproductibilité.** La base complète (niveaux, logarithmes, indicatrices, sources et unités) est jointe au rapport dans un classeur Excel (`base_projet.xlsx`). Le script R complet est en [annexe A7](#sec-a7)[]{#t-a7}`r if (nzchar(depots_())) paste0(" ; le script, les données et ce rapport sont aussi déposés ", depots_()) else ""`. Un tableau de bord, prêt à réappliquer le modèle chaque mois, et un site interactif sont en ligne ([annexes A6](#sec-a6)[]{#t-a6} et [A11](#sec-a11)[]{#t-a11b}). Les données sont aussi rangées dans une base PostgreSQL, sous Linux : elles y sont contrôlées et interrogées en SQL, puis relues par R, qui en ré-estime le modèle à l'identique ([annexe A15](#sec-a15)[]{#t-a15}).
+**Reproductibilité.** La base complète (niveaux, logarithmes, indicatrices, sources et unités) est jointe au rapport dans un classeur Excel (`base_projet.xlsx`). Le script R complet est en [annexe A7](#sec-a7)[]{#t-a7}`r if (nzchar(depots_())) paste0(" ; le script, les données et ce rapport sont aussi déposés ", depots_()) else ""``r if (!is.na(LIEN_WEB)) paste0(", et le rapport se lit aussi en ligne (<", LIEN_WEB, ">)") else ""`. Un tableau de bord, prêt à réappliquer le modèle chaque mois, et un site interactif sont en ligne ([annexes A6](#sec-a6)[]{#t-a6} et [A11](#sec-a11)[]{#t-a11b}). Les données sont aussi rangées dans une base PostgreSQL, sous Linux : elles y sont contrôlées et interrogées en SQL, puis relues par R, qui en ré-estime le modèle à l'identique ([annexe A15](#sec-a15)[]{#t-a15}).
 
 # Analyse préliminaire des séries {#sec-prelim}
 
@@ -675,11 +673,9 @@ R Core Team. (`r R.version$year`). *R: A language and environment for statistica
 
 Projet ARDL, M1 FRD. (2026a). *Les actions des énergies propres face aux chocs pétroliers et aux chocs de taux* : site et simulateur de chocs [site web]. Mis en ligne le `r date_fr(DATE_SITE)`. `r url_(LIEN_SITE)`
 
-Projet ARDL, M1 FRD. (2026b). *ICLN : suivi mensuel des chocs pétroliers et de taux* [tableau de bord]. Mis en ligne le `r date_fr(DATE_EN_LIGNE)`. `r url_(LIEN_TDB)`
+Projet ARDL, M1 FRD. (2026b). *ICLN : suivi mensuel des chocs pétroliers et de taux* [tableau de bord]. Mis en ligne le `r date_fr(DATE_SITE)`. `r url_(LIEN_TDB)`
 
 `r if (!is.na(LIEN_DEPOT)) paste0("Projet ARDL, M1 FRD. (2026c). *clean-energy-ardl* : code R, données et rapport [dépôt GitHub]. <", LIEN_DEPOT, ">") else ""`
-
-`r if (!is.na(LIEN_GITLAB)) paste0("Projet ARDL, M1 FRD. (2026d). *clean-energy-ardl* : code R, données et rapport [dépôt GitLab]. <", LIEN_GITLAB, ">") else ""`
 
 **Supports de cours**
 
@@ -829,7 +825,7 @@ knitr::kable(transform(tab_prev, RMSE_dollars = fmt(RMSE_dollars, 2),
 [↩ Retour au texte : partie 3, reproductibilité](#t-a6)
 :::
 
-**Publication.** Le `r lien_(LIEN_TDB, "tableau de bord")` (dossier `dashboard/`) est en ligne depuis le `r date_fr(DATE_EN_LIGNE)` (@fig-tdb). La chaîne `R/02_stockage.R` à `R/05_signal.R` l'a construit sur les données du rapport, jusqu'en `r mois_fr(FIN_TXT)`, et la page a été publiée à la main. La mise à jour automatique est prête mais n'est pas activée. Le fichier `.github/workflows/mensuel.yml` télécharge le nouveau mois (`R/01_collecte.R`), relance toute la chaîne et republie la page ; il n'est pas activé, pour que les chiffres en ligne restent ceux du rapport.
+**Publication.** Le `r lien_(LIEN_TDB, "tableau de bord")` (dossier `dashboard/`) est en ligne sur GitHub Pages depuis le `r date_fr(DATE_SITE)` (@fig-tdb). La chaîne `R/02_stockage.R` à `R/05_signal.R` l'a construit sur les données du rapport, jusqu'en `r mois_fr(FIN_TXT)`, et la page a été publiée à la main. La mise à jour automatique est prête mais n'est pas activée. Le fichier `.github/workflows/mensuel.yml` télécharge le nouveau mois (`R/01_collecte.R`), relance toute la chaîne et republie la page ; il n'est pas activé, pour que les chiffres en ligne restent ceux du rapport.
 
 **Contenu.** La chaîne applique les coefficients figés du modèle en différences (partie 6.1) au dernier mois disponible. La page « Le mois » montre la variation d'ICLN du dernier mois, la part expliquée par le modèle et la contribution de chaque facteur (pétrole, taux, Nasdaq, passé d'ICLN, constante), la surprise du mois en écarts-types des résidus du rapport (z) et, sur 36 mois, le cours observé contre la valeur ajustée à un mois. La page « Contrôles et méthode » refait le test aux bornes et les diagnostics (Breusch-Godfrey, Jarque-Bera hors mois Covid, Breusch-Pagan) sur les données à jour, et compare les effets à 12 mois réestimés à leur bande à 95 % du rapport.
 
@@ -856,7 +852,7 @@ Le script de référence (`R/script_rapport.R`) produit tous les chiffres, table
 | `R/mc_bounds_test.R`, `mc/` | Étude Monte-Carlo du test aux bornes (annexe A12) |
 | `R/nardl_asymetrie.R`, `R/granger.R` | Asymétrie des chocs (NARDL, annexe A13) et causalité de Granger (annexe A14) |
 | `sql/`, `R/08_sql.R` | Base PostgreSQL sous Linux et lecture depuis R (annexe A15) |
-| `R/07_publier.R`, `docs/`, `netlify.toml`, `.gitlab-ci.yml` | Version publiée : rapport web et PDF, site et tableau de bord (GitHub Pages, GitLab Pages ou Netlify) |
+| `R/07_publier.R`, `docs/`, `netlify.toml` | Version publiée : rapport web et PDF, site et tableau de bord, en ligne sur GitHub Pages |
 
 : Contenu du dossier du projet {#tbl-dossier}
 
@@ -1144,7 +1140,7 @@ tab_(data.frame(
 ```
 
 ::: {.note-tableau}
-Grille fixée avant de regarder le résultat. La puissance n'est jamais calculée au φ estimé (puissance « post-hoc », refusée au chapitre 6 du cours) : la demi-vie descriptive de l'[annexe A4](#sec-a4), `r fmt(mc_res$demi_vie_estimee, 0)` mois, situe seulement notre modèle sur la grille. Marge Monte-Carlo : ± 1,4 à ± 3,1 points selon le niveau de puissance.
+Grille fixée avant de regarder le résultat. La puissance n'est jamais calculée au φ estimé (puissance « post-hoc », qui dépend du résultat observé) : la demi-vie descriptive de l'[annexe A4](#sec-a4), `r fmt(mc_res$demi_vie_estimee, 0)` mois, situe seulement notre modèle sur la grille. Marge Monte-Carlo : ± 1,4 à ± 3,1 points selon le niveau de puissance.
 :::
 
 ![Loi de la statistique F sous H0, simulée sur nos données.](figures/fig_mc_loi_F.png){#fig-mc-loi width=80%}

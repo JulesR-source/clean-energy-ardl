@@ -10,7 +10,6 @@
 # Les mois Covid sont neutralisés : pas de lecture. Le fichier garde son nom
 # (05_signal.R) pour ne pas changer .github/workflows/mensuel.yml.
 # Ce n'est PAS un conseil en investissement.
-# Responsable : Jules
 # =============================================================================
 suppressPackageStartupMessages({library(zoo); library(jsonlite)})
 source("R/fonctions.R", encoding = "UTF-8")
@@ -37,7 +36,7 @@ suivi <- data.frame(
   covid = as.numeric(covid))
 write.csv(suivi, "data/suivi.csv", row.names = FALSE)
 
-# Contrôle de cohérence (partie 9) : avec les coefficients figés,
+# Contrôle de cohérence : avec les coefficients figés,
 # le dernier mois du rapport doit redonner la valeur ajustée du rapport.
 k <- match(cf$controle$mois, suivi$mois)
 if (!is.na(k) && abs(suivi$ajuste_dollars[k] / cf$controle$ajuste_dollars - 1) > 1e-6)

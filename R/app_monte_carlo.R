@@ -1,5 +1,5 @@
 # =============================================================================
-# R/app_monte_carlo.R : SIMULATEUR MONTE-CARLO D'ICLN                (Farès)
+# R/app_monte_carlo.R : SIMULATEUR MONTE-CARLO D'ICLN
 # =============================================================================
 # Application Shiny qui « rejoue » des milliers d'avenirs possibles pour ICLN
 # avec le modèle du rapport (modèle en différences, coefficients figés de

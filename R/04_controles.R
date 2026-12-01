@@ -10,7 +10,6 @@
 #  3. la stabilité : les effets à 12 mois réestimés restent-ils dans la bande
 #     à 95 % du rapport ?
 # Puis statut global : fiable / à surveiller / à réexaminer.
-# Responsable : Jules
 # =============================================================================
 suppressPackageStartupMessages({library(ARDL); library(lmtest); library(tseries);
                                 library(jsonlite)})

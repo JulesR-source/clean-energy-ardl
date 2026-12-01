@@ -1,10 +1,10 @@
 # =============================================================================
-# ÉTUDE MONTE-CARLO DU TEST AUX BORNES              (Farès)
+# ÉTUDE MONTE-CARLO DU TEST AUX BORNES
 # =============================================================================
 # Question : notre statistique F = 2,39 (sous la borne I(0) de 3,22) veut-elle
 # dire « pas de relation de long terme », ou seulement que le test manque de
 # puissance avec nos 216 mois ?
-# Méthode (protocole du cours en cinq pas) : on fabrique des
+# Méthode, en cinq pas : on fabrique des
 # historiques artificiels d'ICLN
 #   - sous H0 : même dynamique de court terme que le rapport, mêmes facteurs
 #     observés, mêmes 16 indicatrices Covid, mais AUCUNE relation de long terme ;
@@ -55,8 +55,8 @@ print(bornes_pss)
 # niveau : il ne reste que le court terme,
 #   Δy(t) = a + Σ γi Δy(t−i) + Σ δj,l Δxj(t−l) + Σ κk Dk(t) + e(t),
 # avec i = 1…p−1 et l = 0…qj−1 : exactement les termes de court terme de
-# l'ARDL(4,1,4,2). On l'estime par MCO sur nos données (bootstrap « sous H0 »
-# du chapitre 5 : on impose l'hypothèse nulle, puis on rejoue).
+# l'ARDL(4,1,4,2). On l'estime par MCO sur nos données (bootstrap « sous H0 » :
+# on impose l'hypothèse nulle, puis on rejoue).
 retard <- function(v, k) if (k == 0) v else c(rep(NA, k), v[seq_len(length(v) - k)])
 y_obs <- d$lclean
 dy_obs <- c(NA, diff(y_obs))                         # variation mensuelle du log d'ICLN
@@ -164,7 +164,7 @@ exact <- tryCatch(lire_bornes(bounds_f_test(m_ref, case = CAS, alpha = 0.05, exa
 print(exact)
 
 # --- 7. Sous H1 : la puissance sur une grille fixée à l'avance
-# Jamais au phi estimé (puissance « post-hoc », refusée au chapitre 6).
+# Jamais au phi estimé (puissance « post-hoc », qui dépend du résultat observé).
 demi_vies <- c(48, 24, 12, 6, 3)
 phis <- 0.5^(1 / demi_vies) - 1                         # −0,014 ; −0,028 ; −0,056 ; −0,109 ; −0,206
 F_H1 <- if (file.exists("mc/F_H1.rds") && length(readRDS("mc/F_H1.rds")) == length(phis)) readRDS("mc/F_H1.rds") else {

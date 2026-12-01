@@ -9,7 +9,7 @@
 # relation de long terme ; le modèle retenu pour l'interprétation est donc le
 # modèle EN DIFFÉRENCES (section 6 bis). Le modèle en niveau sert
 # au test aux bornes ; ses mesures de long terme sont descriptives (annexe).
-# Auteurs : Jules Richez, Farès Bentrari, Zakaria Dona-Erie (M1 FRD, Université Catholique de Lille)
+# Auteurs : Jules Richez, Farès Bentrari, Zakaria Dona-Erie, Aymen Hambli (M1 FRD, Université Catholique de Lille)
 # Version de R : 4.3 ou plus récente (voir sessionInfo() à la fin)
 #
 # Objectif : ce script fait TOUT le travail chiffré du rapport, du
@@ -20,16 +20,11 @@
 # Comment le lancer : ouvrir le projet RStudio (dossier clean-energy-ardl),
 # puis Source (Ctrl + Maj + S). Le répertoire de travail doit être la racine
 # du projet (là où se trouvent les dossiers R/, data/, rapport/).
-#
-# Qui écrit quoi :
-#   Section 0, 1, 2, 8, 9 : Jules (écrites)
-#   Sections 3 à 7        : Farès (économétrie) ; bloc 7.5 : Zakaria
-#                           (chocs en dollars, rejouer 2022, stress test).
 # =============================================================================
 
 
 # =============================================================================
-# SECTION 0 : PARAMÈTRES ET PACKAGES                                  (Jules)
+# SECTION 0 : PARAMÈTRES ET PACKAGES
 # =============================================================================
 
 # --- 0.1 Paramètres du projet : on ne les change qu'ici --------------------
@@ -48,7 +43,7 @@ MAX_ORDER          <- 6       # retard maximal testé par auto_ardl
 CAS                <- 3       # cas 3 de Pesaran et al. : constante, pas de tendance
 FENETRE_COVID      <- "longue"  # indicatrices Covid : "courte" (mars-déc. 2020)
                                 # ou "longue" (mars 2020-juin 2021). Choix et
-                                # justification : Farès, section 4.1
+                                # justification : section 4.1
 set.seed(GRAINE)
 
 # --- 0.2 Packages ------------------------------------------------------------
@@ -66,7 +61,7 @@ for (d in c("data/brut", "site_data", "mc", "rapport/figures", "rapport/tableaux
 source("R/fonctions.R", encoding = "UTF-8")
 fixer_fenetre_covid(FENETRE_COVID)            # zone grise des figures = indicatrices du modèle
 source("R/fonctions_econometrie.R", encoding = "UTF-8") # tests, diagnostics, bootstrap
-BOOT_B <- 500                                 # nombre de tirages du bootstrap (Farès)
+BOOT_B <- 500                                 # nombre de tirages du bootstrap
 
 # Petit outil : enregistrer une figure au même format partout (PNG, 300 dpi)
 sauver_figure <- function(g, nom, largeur = 17, hauteur = 10) {
@@ -76,7 +71,7 @@ sauver_figure <- function(g, nom, largeur = 17, hauteur = 10) {
 
 
 # =============================================================================
-# SECTION 1 : DONNÉES                              (Jules)
+# SECTION 1 : DONNÉES
 # =============================================================================
 
 # --- 1.1 La base : le classeur Excel est la source de tout le projet -------
@@ -117,7 +112,7 @@ noms_covid_long <- don$noms_covid_long # c2020m03_l … c2021m06_l (16 mois : mo
 # en section 4.1). Définies ici pour que le tableau des variables les décrive.
 noms_dum <- if (FENETRE_COVID == "longue") noms_covid_long else noms_covid
 
-# --- 1.3 Contrôles de la base (livrable de l'étape 1) ----------------------
+# --- 1.3 Contrôles de la base ----------------------------------------------
 N_OBS   <- nrow(dfull)
 DEBUT_TXT <- format(mois[1], "%Y-%m"); FIN_TXT <- format(mois[N_OBS], "%Y-%m")
 stopifnot(sum(is.na(dfull[, c("clean", "nasdaq", "wti", "r10")])) == 0)
@@ -144,14 +139,13 @@ write.csv(tab_variables, "rapport/tableaux/tab_variables.csv", row.names = FALSE
 
 # =============================================================================
 # SECTION 2 : GRAPHIQUES EN NIVEAU ET STATISTIQUES DESCRIPTIVES
-#                                                    (Jules)
 # =============================================================================
 
 # --- 2.1 Figure 1 : les 4 séries en niveau, chocs annotés, Covid grisé -----
 fig_series <- graph_series_niveau(dfull)
 sauver_figure(fig_series, "fig1_series_niveau", hauteur = 11)
 
-# --- 2.2 Statistiques descriptives (cours de finance, chapitre 2) ----------
+# --- 2.2 Statistiques descriptives -----------------------------------------
 tab_desc <- stats_desc(dfull)
 write.csv(tab_desc, "rapport/tableaux/tab_descriptives.csv", row.names = FALSE)
 print(tab_desc[, c("variable", "moyenne", "ecart_type", "minimum", "maximum",
@@ -222,7 +216,7 @@ write_xlsx(list(
 
 
 # =============================================================================
-# SECTION 3 : STATIONNARITÉ                                       (Farès)
+# SECTION 3 : STATIONNARITÉ
 # =============================================================================
 # Objectif (partie 4 du rapport) : montrer que les quatre séries sont I(0) ou
 # I(1) et qu'AUCUNE n'est I(2), condition de l'ARDL (Pesaran et al., 2001).
@@ -248,7 +242,7 @@ sauver_figure(fig_stat, "fig_stationnarite", hauteur = 12)
 
 
 # =============================================================================
-# SECTION 4 : PÉRIODE, RETARDS ET ESTIMATION ARDL                 (Farès)
+# SECTION 4 : PÉRIODE, RETARDS ET ESTIMATION ARDL
 # =============================================================================
 # Trois décisions, toutes documentées dans le rapport :
 #  (1) la fenêtre des indicatrices Covid (courte : mars-déc. 2020 ; longue :
@@ -326,11 +320,11 @@ cat("Ordre retenu : ARDL(", paste(ordre, collapse = ", "), ")\n", sep = "")
 
 
 # =============================================================================
-# SECTION 5 : BOUNDS TEST, LONG TERME, ECM         (Farès)
-#             + FIGURE « RÉALITÉ CONTRE MODÈLE »   (Jules)
+# SECTION 5 : BOUNDS TEST, LONG TERME, ECM
+#             + FIGURE « RÉALITÉ CONTRE MODÈLE »
 # =============================================================================
 
-# --- 5.1 Bounds test de Pesaran, Shin et Smith (2001) (Farès) -----------
+# --- 5.1 Bounds test de Pesaran, Shin et Smith (2001) -------------------
 # Test F (H0 : aucune relation de long terme) et test t sur le terme de
 # rappel. Lecture : F > borne I(1) => cointégration ; F < borne I(0) => pas de
 # cointégration ; entre les deux : indécis.
@@ -364,10 +358,10 @@ b_f_cas2 <- lire_bornes(bft_cas2)
 verdict_cas2 <- verdict_bornes(b_f_cas2, "F")
 
 # --- 5.x Figure d'annexe : cours, valeur ajustée et ajustement de long terme
-# (Jules). LT = θ0 + θ1·lwti + θ2·r10 + θ3·lnasdaq, calculé sur tous les
+# LT = θ0 + θ1·lwti + θ2·r10 + θ3·lnasdaq, calculé sur tous les
 # mois. Sans cointégration, exp(LT) n'est PAS un équilibre vers lequel
 # l'indice reviendrait : en médiane, il est 68 % sous le cours de 2008 à 2012
-# et 45 % sous le cours depuis 2022. La figure va donc en annexe (A4), avec
+# et 45 % sous le cours depuis 2022. La figure va donc en annexe A4, avec
 # une étiquette descriptive. La figure du corps (fig3) vient du modèle en
 # différences (section 6 bis).
 th <- theta_lt(m)                                        # θ0 … θ3, par leur nom
@@ -386,7 +380,7 @@ cat(sprintf("En %s, ICLN cotait %.2f $ ; ajustement de long terme (descriptif) :
 
 
 # =============================================================================
-# SECTION 6 : DIAGNOSTICS, RESET, CUSUM, CUSUMSQ                  (Farès)
+# SECTION 6 : DIAGNOSTICS, RESET, CUSUM, CUSUMSQ
 # =============================================================================
 # Tests sur le modèle en niveau `m`, celui du test aux bornes : ses résidus
 # doivent être sains pour que le test soit valable. Les résidus sont
@@ -409,7 +403,7 @@ sauver_figure(fig_cusum, "fig_cusum", hauteur = 12)
 
 
 # =============================================================================
-# SECTION 6 BIS : LE MODÈLE EN DIFFÉRENCES, MODÈLE RETENU   (Farès)
+# SECTION 6 BIS : LE MODÈLE EN DIFFÉRENCES, MODÈLE RETENU
 # =============================================================================
 # Pourquoi : le test aux bornes ne trouve pas de relation de long terme
 # (section 5.1). On interprète alors seulement le court
@@ -476,7 +470,7 @@ D_court <- setNames(-100 * mu_d$dr10$Interim[match(HORIZONS, mu_d$dr10$Period)],
                     paste0("h", HORIZONS))
 print(round(D_court, 2))
 
-# --- 6b.5 Bootstrap : bandes à 95 % des effets cumulés (B3) -----------------
+# --- 6b.5 Bootstrap : bandes à 95 % des effets cumulés ----------------------
 # Calcul long : mis en cache dans data/tirages_bootstrap_diff.rds.
 tirages_d <- cache_rds("data/tirages_bootstrap_diff.rds", recalculer = RECALCULER, expr =
   bootstrap_ardl(m_d, f_d, ordre_d, dd, B = BOOT_B, H = 24, graine = GRAINE,
@@ -498,7 +492,7 @@ tab_effets_d <- do.call(rbind, lapply(fac_d, function(v) {
 write.csv(tab_effets_d, "rapport/tableaux/tab_effets_court_terme.csv", row.names = FALSE)
 print(tab_effets_d, digits = 3)
 
-# --- 6b.6 Figure du corps : la réalité contre le modèle, en dollars (A5) ----
+# --- 6b.6 Figure du corps : la réalité contre le modèle, en dollars ---------
 # Valeur ajustée à un mois du modèle en différences, remise en dollars :
 # log P^(t) = log P(t-1) + variation ajustée du mois t. Elle colle au cours
 # parce qu'elle part du cours du mois précédent : c'est un ajustement à un mois.
@@ -513,7 +507,7 @@ sauver_figure(fig_realite, "fig3_realite_contre_modele")
 
 
 # =============================================================================
-# SECTION 7 : VIF ET FONCTION DE PRÉVISION     (Farès ; Zakaria : analyses de court terme)
+# SECTION 7 : VIF, FONCTION DE PRÉVISION ET CHOCS EN DOLLARS
 # =============================================================================
 # --- 7.1 VIF : explicatif ou prévisionnel ? (seuil de 10) ------------------
 cc <- check_collinearity(lm(lclean ~ lwti + r10 + lnasdaq, data = df_est))
@@ -526,7 +520,7 @@ type_modele  <- ifelse(max(unlist(c(vif_facteurs, vif_facteurs_d))) < 10,
                        "explicatif", "previsionnel")
 print(cc); print(cc_d)
 
-# --- 7.2 Fonction de prévision du modèle en différences : prevoir_d() (B2) --
+# --- 7.2 Fonction de prévision du modèle en différences : prevoir_d() -------
 # prevoir_d(chemin_d) : trajectoire d'ICLN, en DOLLARS, mois par mois, pour
 # une trajectoire future des VARIATIONS mensuelles des facteurs.
 #  - chemin_d : data.frame de H lignes, colonnes dlwti, dr10, dlnasdaq
@@ -567,30 +561,30 @@ k_aj  <- (n_d - k_d + 1):n_d                             # mois où le modèle e
 hors_cov <- rowSums(dd[k_aj, cov_d]) == 0
 stopifnot(max(abs(dec_d$expliquee[k_aj][hors_cov] / 100 - aj_d[hors_cov])) < 1e-10)
 
-# --- 7.4 Ce qui est prêt pour Zakaria ------------------------------------
+# --- 7.4 Objets utilisés par la suite ----------------------------------------
 # mu_d (effets cumulés), tab_effets_d et bd_d (bandes à 95 %), D_court,
 # prevoir_d(), dec_d (décomposition mois par mois) et tirages_d
 # (incertitude des coefficients). La section 9
-# exporte vers le site les objets que C crée au bloc 7.5 : `stress` et
+# exporte vers le site les objets créés au bloc 7.5 : `stress` et
 # `transmission` (stress test de taux) et `rejouer_2022`.
-# Le bloc 7.6 (Farès) ajoute une simulation Monte-Carlo d'ICLN pour le site.
+# Le bloc 7.6 ajoute une simulation Monte-Carlo d'ICLN pour le site.
 # Extensions (NARDL, Monte-Carlo du bounds test, causalité de Granger) : scripts
 # séparés R/nardl_asymetrie.R, R/mc_bounds_test.R et R/granger.R.
 
 
 # =============================================================================
-# BLOC 7.5 DE ZAKARIA : statique comparative en dollars, rejouer 2022,
+# BLOC 7.5 : statique comparative en dollars, rejouer 2022,
 # stress test de taux et transmission du taux de la Fed
 # =============================================================================
-# Intégré le 18 novembre 2026. Avec ce bloc, la section 9 écrit aussi
+# Avec ce bloc, la section 9 écrit aussi
 # site_data/rejouer_2022.json et site_data/stress.json, et la figure
 # rapport/figures/fig_rejouer_2022.png est créée (parties 6.2 et 7 du rapport).
 
-# --- 7.5 Analyses de Zakaria (9.5 et 9.7, adaptées) ------------
+# --- 7.5 Les chocs en dollars ----------------------------------------------
 # Tout part du modèle en différences (m_d) et de prevoir_d() : aucun chiffre
 # n'est tapé à la main.
 
-# (a) Statique comparative de court terme : le tableau 6 (tab_effets_d), en
+# (a) Statique comparative de court terme : le tableau des effets cumulés (tab_effets_d), en
 #     dollars par part à partir du dernier cours. tab_effets_d donne l'effet en
 #     points de log (≈ %) ; en dollars : p0 × (exp(effet / 100) - 1).
 p0 <- exp(tail(df_est$lclean, 1))                  # dernier cours d'ICLN, en $
@@ -676,7 +670,7 @@ str(transmission)
 
 
 # =============================================================================
-# BLOC 7.6 DE FARÈS : SIMULATION MONTE-CARLO D'ICLN (site, section Monte-Carlo)
+# BLOC 7.6 : SIMULATION MONTE-CARLO D'ICLN (site, section Monte-Carlo)
 # =============================================================================
 # Ajouté le 23 novembre 2026. Le simulateur du site donne l'effet MOYEN d'un
 # choc. Ici, on rejoue N avenirs possibles d'ICLN sur 25 mois (le mois du choc
@@ -729,7 +723,7 @@ sauver_figure(g_mc, "fig_monte_carlo", hauteur = 8)
 
 
 # =============================================================================
-# SECTION 8 : ROBUSTESSE ET COMPLÉMENTS        (Jules)
+# SECTION 8 : ROBUSTESSE ET COMPLÉMENTS
 # =============================================================================
 
 # --- 8.1 Tableau de robustesse unique -------------------------
@@ -851,7 +845,7 @@ write_xlsx(list(
 
 
 # =============================================================================
-# SECTION 9 : EXPORTS POUR LE SITE ET LE TABLEAU DE BORD          (Jules)
+# SECTION 9 : EXPORTS POUR LE SITE ET LE TABLEAU DE BORD
 #
 # =============================================================================
 # Un seul fichier de coefficients pour les deux usages :
@@ -902,7 +896,7 @@ coefs <- list(
   vif = vif_facteurs, vif_differences = vif_facteurs_d,
   type_modele = type_modele,
   # Contrôle du tableau de bord : avec ces coefficients, le dernier mois du
-  # rapport doit redonner exactement cette valeur ajustée (partie 9).
+  # rapport doit redonner exactement cette valeur ajustée.
   controle = list(mois = format(tail(mois_d, 1), "%Y-%m"),
                   ajuste_dollars = exp(tail(aj_niveau_d, 1))))
 write_json(coefs, "data/coefficients_rapport.json", auto_unbox = TRUE,
@@ -970,11 +964,11 @@ write_json(tests, "site_data/tests.json", auto_unbox = TRUE, digits = 6, pretty 
 if (exists("rejouer_2022")) {
   write_json(rejouer_2022, "site_data/rejouer_2022.json", auto_unbox = TRUE,
              digits = 6, pretty = TRUE)
-} else message("rejouer_2022.json non exporté : objet rejouer_2022 absent (Zakaria).")
+} else message("rejouer_2022.json non exporté : objet rejouer_2022 absent (bloc 7.5).")
 if (all(sapply(c("stress", "transmission"), exists))) {
   write_json(list(paliers = as.data.frame(stress), transmission = transmission),
              "site_data/stress.json", auto_unbox = TRUE, digits = 6, pretty = TRUE)
-} else message("stress.json non exporté : objets stress, transmission absents (Zakaria).")
+} else message("stress.json non exporté : objets stress, transmission absents (bloc 7.5).")
 
 # Compléments pour le site (ajout du 23 novembre 2026) : période des données,
 # rupture de 2012 et prévision hors échantillon (annexes A3 et A5), pour que le
@@ -993,7 +987,7 @@ write_json(list(
                    fin_test = as.character(tail(ph_d$par_mois$mois, 1)))),
   "site_data/complements.json", auto_unbox = TRUE, digits = 6, pretty = TRUE)
 
-# Simulation Monte-Carlo (bloc 7.6 de Farès) : 101 quantiles par mois des
+# Simulation Monte-Carlo (bloc 7.6) : 101 quantiles par mois des
 # variations cumulées du log d'ICLN SANS choc ; le site y ajoute l'effet du
 # choc choisi (multiplicateurs.csv). Lignes : quantiles 0 %, 1 %, …, 100 % ;
 # colonnes : h = 0 (mois du choc) à 24 mois.

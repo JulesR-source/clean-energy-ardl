@@ -12,7 +12,6 @@
 # (étape 5) ; la réestimation sert seulement de contrôle (étape 4).
 # On ne relance PAS auto_ardl chaque mois (l'ordre changerait au hasard) :
 # contrôle seulement en janvier, avril, juillet et octobre.
-# Responsable : Jules
 # =============================================================================
 suppressPackageStartupMessages({library(ARDL); library(zoo); library(jsonlite)})
 source("R/fonctions.R", encoding = "UTF-8")
